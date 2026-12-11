@@ -1,0 +1,50 @@
+{
+    "provider_id": "BOHECO_II",
+    "selected_model": "Previous Month Baseline",
+    "best_ml_model": "Random Forest",
+    "records": 95,
+    "calendar_months": 95,
+    "missing_rates": 0,
+    "usable_samples": 89,
+    "evaluation_records": 12,
+    "evaluation_dates": [
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11"
+    ],
+    "dataset_start": "2019-01",
+    "dataset_end": "2026-11",
+    "latest_rate": 15.02,
+    "results": {
+        "Previous Month Baseline": {
+            "mae": 0.4933333333333332,
+            "rmse": 0.6116098974564315
+        },
+        "Random Forest": {
+            "mae": 0.49681130705735405,
+            "rmse": 0.6434978691290524
+        },
+        "Ridge Regression": {
+            "mae": 0.5848083008509039,
+            "rmse": 0.7587979097066
+        }
+    },
+    "beats_baseline": false,
+    "improvement_percent": 0.0,
+    "source_file": "boheco_ii_rates.csv",
+    "source_verified": false,
+    "experimental": true,
+    "evaluation_method": "Expanding-window walk-forward",
+    "evaluation_horizon_months": 1,
+    "trained_at": "2026-12-11T15:10:02.852026+00:00",
+    "status": "trained"
+}

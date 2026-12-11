@@ -341,3 +341,169 @@
     animation: none;
   }
 }
+/* Auth: back link on one line, private note inline */
+.auth-form .auth-back {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  color: #103bb8;
+}
+
+.auth-form .auth-back svg {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.auth-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-private svg {
+  flex-shrink: 0;
+}
+
+/* Auth: fit the first screen on desktop */
+@media (min-width: 721px) {
+  .auth-shell {
+    min-height: 0;
+    margin: clamp(12px, 3vh, 48px) auto;
+  }
+
+  .auth-brand {
+    padding: clamp(24px, 5vh, 55px) clamp(30px, 5vw, 65px);
+    gap: clamp(8px, 1.6vh, 18px);
+  }
+
+  .auth-brand > svg {
+    width: clamp(36px, 6vh, 64px);
+    height: clamp(36px, 6vh, 64px);
+  }
+
+  .auth-brand h1 {
+    font-size: clamp(30px, min(4vw, 6.5vh), 54px);
+    margin: 0;
+  }
+
+  .auth-brand p {
+    margin: 0;
+  }
+
+  .auth-form {
+    padding: clamp(20px, 4vh, 48px) clamp(24px, 4vw, 48px);
+  }
+
+  .auth-form h1 {
+    font-size: clamp(26px, 4.5vh, 34px);
+    margin: clamp(10px, 2vh, 24px) 0 6px;
+  }
+
+  .auth-form label {
+    margin: clamp(8px, 1.6vh, 16px) 0;
+  }
+
+  .auth-form input {
+    min-height: clamp(40px, 5.5vh, 49px);
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .auth-switch {
+    margin-top: clamp(8px, 1.6vh, 18px);
+  }
+}
+
+/* Keep the footer at the bottom of the window on short pages */
+#root {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+#root > footer {
+  margin-top: auto;
+}
+
+/* flex items with auto side margins shrink to fit; keep sections full width */
+#root > * {
+  width: 100%;
+}
+
+#root > .auth-shell,
+#root > .onboard {
+  width: calc(100% - 32px);
+}
+
+/* Auth: the switch link lines up with the form edge */
+.auth-form .auth-switch {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Auth: register has an extra field, so tighten spacing to keep it on one screen */
+@media (min-width: 721px) {
+  .auth-register .auth-form {
+    padding-top: clamp(16px, 3vh, 40px);
+    padding-bottom: clamp(16px, 3vh, 40px);
+  }
+
+  .auth-register .auth-form h1 {
+    font-size: clamp(24px, 4vh, 32px);
+    margin: clamp(6px, 1.4vh, 18px) 0 4px;
+  }
+
+  .auth-register .auth-form label {
+    margin: clamp(6px, 1.1vh, 12px) 0;
+    gap: 6px;
+  }
+
+  .auth-register .auth-form input {
+    min-height: clamp(38px, 5vh, 46px);
+  }
+
+  .auth-register .auth-form .primary {
+    margin-top: 6px;
+  }
+
+  .auth-register .auth-switch {
+    margin-top: clamp(4px, 1vh, 12px);
+  }
+}
+
+/* Saved appliances list: essential toggle + remove */
+.ww-saved-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.workspace main label.ww-saved-essential {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #eff5ff;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .workspace main .result:has(.ww-saved-actions) {
+    flex-wrap: wrap;
+  }
+}
+
+.result span.ww-saved-text {
+  text-transform: none;
+}

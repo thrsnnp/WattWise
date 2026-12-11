@@ -1,0 +1,47 @@
+{
+    "provider_id": "CELCO",
+    "selected_model": "Previous Month Baseline",
+    "best_ml_model": "Ridge Regression",
+    "records": 72,
+    "calendar_months": 95,
+    "missing_rates": 23,
+    "usable_samples": 37,
+    "evaluation_records": 9,
+    "evaluation_dates": [
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06"
+    ],
+    "dataset_start": "2019-01",
+    "dataset_end": "2026-09",
+    "latest_rate": 12.9,
+    "results": {
+        "Previous Month Baseline": {
+            "mae": 0.11111111111111091,
+            "rmse": 0.1403171011989943
+        },
+        "Random Forest": {
+            "mae": 0.25335303169053625,
+            "rmse": 0.36199017925346666
+        },
+        "Ridge Regression": {
+            "mae": 0.2148994142319667,
+            "rmse": 0.2564114327473135
+        }
+    },
+    "beats_baseline": false,
+    "improvement_percent": 0.0,
+    "source_file": "celco_rates.csv",
+    "source_verified": false,
+    "experimental": true,
+    "evaluation_method": "Expanding-window walk-forward",
+    "evaluation_horizon_months": 1,
+    "trained_at": "2026-12-11T15:09:55.296361+00:00",
+    "status": "trained"
+}

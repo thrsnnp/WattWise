@@ -1,0 +1,32 @@
+{
+    "provider_id": "PROSIELCO",
+    "observed_records": 94,
+    "usable_samples": 88,
+    "evaluation_samples": 12,
+    "baseline_mae": 0.0300000000000001,
+    "baseline_rmse": 0.042622372841814596,
+    "ml_mae": 0.049404595577975684,
+    "ml_rmse": 0.05617890583184515,
+    "improvement_percent": -64.68198525991839,
+    "beats_baseline": false,
+    "selected_alphas": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+    ],
+    "final_alpha": 1000,
+    "dataset_end": "2026-11",
+    "source_verified": false,
+    "experimental": true,
+    "status": "trained",
+    "trained_at": "2026-12-11T15:10:26.168733+00:00"
+}

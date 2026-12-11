@@ -360,3 +360,85 @@
     animation: none;
   }
 }
+
+/* Region/provider picker inside the toolbar */
+.ww-f-toolbar .ww-f-picker {
+  flex: 1;
+  min-width: 260px;
+}
+
+.ww-f-toolbar .ww-f-picker label {
+  min-width: 0;
+}
+
+.ww-f-note {
+  align-items: center;
+}
+
+.ww-f-note p {
+  margin: 0;
+}
+
+/* Provider comparison */
+.ww-f-compare-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ww-f-compare-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: white;
+  cursor: pointer;
+}
+
+.ww-f-compare-list button:hover {
+  border-color: #246BFD;
+}
+
+.ww-f-compare-list button.active {
+  border-color: #FFD84D;
+  background: #FFFBEA;
+}
+
+.ww-f-compare-list span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 700;
+  font-size: 14px;
+  color: #0B1939;
+}
+
+.ww-f-compare-list small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  letter-spacing: 0;
+}
+
+.ww-f-compare-list b {
+  color: #103BB8;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .ww-f-toolbar .ww-f-picker {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+
+  .ww-f-toolbar .ww-f-refresh {
+    width: 100%;
+    justify-content: center;
+  }
+}

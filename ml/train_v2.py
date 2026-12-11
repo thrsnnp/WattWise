@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import json
 import numpy as np
 import pandas as pd
@@ -10,16 +10,26 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import TimeSeriesSplit, GridSearchCV
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
+import sys
+from datetime import datetime, timezone
+import provider_registry as registry
+
 BASE = Path(__file__).resolve().parent
 OUTPUT = BASE / "models" / "experiment_v2"
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
+# Providers come from ml/data/providers.json.
+# Usage:  python ml/train_v2.py            (all enabled providers)
+#         python ml/train_v2.py BLCI CELCO (only these providers)
+REGISTRY = registry.load_registry()
+ALL_PROVIDERS = {p["id"]: p for p in registry.providers(REGISTRY)}
+requested = [a.upper() for a in sys.argv[1:]]
+unknown = [a for a in requested if a not in ALL_PROVIDERS]
+if unknown:
+    raise SystemExit(f"Unknown or disabled provider(s): {unknown}")
 PROVIDERS = {
-    "VECO": "veco_rates.csv",
-    "MECO": "meco_rates.csv",
-    "CEBECO_I": "cebeco_i_rates.csv",
-    "CEBECO_II": "cebeco_ii_rates.csv",
-    "CEBECO_III": "cebeco_iii_rates.csv"
+    pid: ALL_PROVIDERS[pid]["file"]
+    for pid in (requested or ALL_PROVIDERS)
 }
 
 FEATURES = [
@@ -49,17 +59,16 @@ def create_search():
         refit=True
     )
 
+summary_path = OUTPUT / "summary.json"
 summary = {}
+if summary_path.exists():
+    with open(summary_path, encoding="utf-8") as file:
+        summary = json.load(file)
 
 for provider, filename in PROVIDERS.items():
 
-    df = pd.read_csv(BASE / "data" / filename)
-    df["date"] = pd.to_datetime(
-        df["date"], format="%Y-%m"
-    )
-
-    df = df.sort_values("date").set_index("date")
-    df = df.asfreq("MS")
+    # Validated, provider-only data with calendar gaps preserved as NaN
+    df = registry.load_rates(ALL_PROVIDERS[provider])
 
     rates = df["rate"]
     changes = rates.diff()
@@ -83,17 +92,45 @@ for provider, filename in PROVIDERS.items():
     X = data[FEATURES]
     y = data["target_change"]
 
-    cutoff = df.index.max() - pd.DateOffset(months=11)
+    cutoff = rates.last_valid_index() - pd.DateOffset(months=11)
 
     test_indices = [
         i for i, date in enumerate(data.index)
         if date >= cutoff
     ]
 
-    if not test_indices or min(test_indices) < 12:
-        raise ValueError(
-            f"Insufficient training data: {provider}"
-        )
+    reason = None
+    if len(test_indices) < registry.MIN_EVAL_SAMPLES:
+        reason = (f"only {len(test_indices)} evaluation months "
+                  f"(need {registry.MIN_EVAL_SAMPLES})")
+    elif min(test_indices) < registry.MIN_TRAIN_SAMPLES:
+        reason = (f"only {min(test_indices)} training months before evaluation "
+                  f"(need {registry.MIN_TRAIN_SAMPLES})")
+
+    if reason:
+        provider_dir = OUTPUT / provider
+        provider_dir.mkdir(exist_ok=True)
+        stale = provider_dir / "rate_forecaster.joblib"
+        if stale.exists():
+            stale.unlink()
+        metrics = {
+            "provider_id": provider,
+            "status": "insufficient_data",
+            "reason": reason,
+            "observed_records": int(rates.count()),
+            "usable_samples": len(data),
+            "evaluation_samples": len(test_indices),
+            "beats_baseline": False,
+            "improvement_percent": 0.0,
+            "dataset_end": rates.last_valid_index().strftime("%Y-%m"),
+            "source_verified": False,
+            "experimental": True
+        }
+        summary[provider] = metrics
+        with open(provider_dir / "metrics.json", "w", encoding="utf-8") as file:
+            json.dump(metrics, file, indent=4)
+        print(f"\n{provider}: insufficient data ({reason}). Baseline only.")
+        continue
 
     actual = []
     baseline = []
@@ -178,9 +215,11 @@ for provider, filename in PROVIDERS.items():
         "beats_baseline": ml_mae < baseline_mae,
         "selected_alphas": selected_alphas,
         "final_alpha": final_search.best_params_["ridge__alpha"],
-        "dataset_end": df.index.max().strftime("%Y-%m"),
+        "dataset_end": rates.last_valid_index().strftime("%Y-%m"),
         "source_verified": False,
-        "experimental": True
+        "experimental": True,
+        "status": "trained",
+        "trained_at": datetime.now(timezone.utc).isoformat()
     }
 
     summary[provider] = metrics
@@ -205,7 +244,7 @@ for provider, filename in PROVIDERS.items():
     print("Final alpha:", metrics["final_alpha"])
 
 with open(
-    OUTPUT / "summary.json",
+    summary_path,
     "w",
     encoding="utf-8"
 ) as file:
@@ -216,6 +255,9 @@ print("EXPERIMENT V2 COMPLETE")
 print("=" * 50)
 
 for provider, result in summary.items():
+    if result.get("status") == "insufficient_data":
+        print(f"{provider:12} | insufficient data: {result['reason']}")
+        continue
     print(
         f"{provider:12} | "
         f"Baseline: {result['baseline_mae']:.4f} | "

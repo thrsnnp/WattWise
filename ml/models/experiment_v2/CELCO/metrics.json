@@ -1,0 +1,29 @@
+{
+    "provider_id": "CELCO",
+    "observed_records": 72,
+    "usable_samples": 50,
+    "evaluation_samples": 9,
+    "baseline_mae": 0.11111111111111091,
+    "baseline_rmse": 0.1403171011989943,
+    "ml_mae": 0.11832586036140331,
+    "ml_rmse": 0.14455404309681474,
+    "improvement_percent": -6.493274325263175,
+    "beats_baseline": false,
+    "selected_alphas": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+    ],
+    "final_alpha": 1000,
+    "dataset_end": "2026-09",
+    "source_verified": false,
+    "experimental": true,
+    "status": "trained",
+    "trained_at": "2026-12-11T15:10:18.855540+00:00"
+}

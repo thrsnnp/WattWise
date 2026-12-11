@@ -1,0 +1,50 @@
+{
+    "provider_id": "BOHECO_I",
+    "selected_model": "Ridge Regression",
+    "best_ml_model": "Ridge Regression",
+    "records": 95,
+    "calendar_months": 95,
+    "missing_rates": 0,
+    "usable_samples": 89,
+    "evaluation_records": 12,
+    "evaluation_dates": [
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11"
+    ],
+    "dataset_start": "2019-01",
+    "dataset_end": "2026-11",
+    "latest_rate": 11.32,
+    "results": {
+        "Previous Month Baseline": {
+            "mae": 0.4658333333333335,
+            "rmse": 0.5721523689834144
+        },
+        "Random Forest": {
+            "mae": 0.4401205356086482,
+            "rmse": 0.5291268328958572
+        },
+        "Ridge Regression": {
+            "mae": 0.3989961163660712,
+            "rmse": 0.5259989738110179
+        }
+    },
+    "beats_baseline": true,
+    "improvement_percent": 14.347881996550043,
+    "source_file": "boheco_i_rates.csv",
+    "source_verified": false,
+    "experimental": true,
+    "evaluation_method": "Expanding-window walk-forward",
+    "evaluation_horizon_months": 1,
+    "trained_at": "2026-12-11T15:09:59.065423+00:00",
+    "status": "trained"
+}

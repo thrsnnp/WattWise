@@ -66,6 +66,16 @@ def electricity_providers():
     return engine.list_providers()
 
 
+@app.get("/api/regions")
+def service_regions():
+    return engine.list_regions()
+
+
+@app.get("/api/rates/compare")
+def compare_rates(region: str | None = None):
+    return engine.latest_all(region)
+
+
 @app.get("/api/rates/history")
 def rate_history(provider_id: str = "VECO"):
     return engine.history(provider_id)

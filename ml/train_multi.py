@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 from datetime import datetime, timezone
 import json
 import joblib
@@ -11,18 +11,27 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+import sys
+import provider_registry as registry
+
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 MODEL_DIR = BASE_DIR / "models" / "providers"
 
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
+# Providers come from ml/data/providers.json.
+# Usage:  python ml/train_multi.py            (all enabled providers)
+#         python ml/train_multi.py BLCI CELCO (only these providers)
+REGISTRY = registry.load_registry()
+ALL_PROVIDERS = {p["id"]: p for p in registry.providers(REGISTRY)}
+requested = [a.upper() for a in sys.argv[1:]]
+unknown = [a for a in requested if a not in ALL_PROVIDERS]
+if unknown:
+    raise SystemExit(f"Unknown or disabled provider(s): {unknown}")
 PROVIDERS = {
-    "VECO": "veco_rates.csv",
-    "MECO": "meco_rates.csv",
-    "CEBECO_I": "cebeco_i_rates.csv",
-    "CEBECO_II": "cebeco_ii_rates.csv",
-    "CEBECO_III": "cebeco_iii_rates.csv"
+    pid: ALL_PROVIDERS[pid]["file"]
+    for pid in (requested or ALL_PROVIDERS)
 }
 
 FEATURES = [
@@ -52,25 +61,8 @@ def create_models():
     }
 
 def prepare_data(filename, provider_id):
-    df = pd.read_csv(DATA_DIR / filename)
-
-    df["date"] = pd.to_datetime(
-        df["date"], format="%Y-%m", errors="raise"
-    )
-
-    df["rate"] = pd.to_numeric(
-        df["rate"], errors="raise"
-    )
-
-    assert not df["date"].duplicated().any()
-    assert (df["rate"].dropna() > 0).all()
-    assert np.isfinite(df["rate"].dropna()).all()
-    assert set(df["provider_id"]) == {provider_id}
-
-    df = df.sort_values("date").set_index("date")
-
-    # Preserve calendar gaps before calculating lag features
-    df = df.asfreq("MS")
+    # Validated, provider-only data with calendar gaps preserved as NaN
+    df = registry.load_rates(ALL_PROVIDERS[provider_id])
 
     rates = df["rate"]
 
@@ -102,19 +94,25 @@ def train_provider(provider_id, filename):
 
     models = create_models()
 
-    # Evaluate over the final 12 calendar months
-    cutoff = df.index.max() - pd.DateOffset(months=11)
+    # Evaluate over the final 12 calendar months up to the last observed rate
+    cutoff = df["rate"].last_valid_index() - pd.DateOffset(months=11)
 
     test_indices = [
         i for i, date in enumerate(data.index)
         if date >= cutoff
     ]
 
-    if len(test_indices) < 6:
-        raise ValueError("Insufficient evaluation samples")
+    if len(test_indices) < registry.MIN_EVAL_SAMPLES:
+        raise InsufficientData(
+            f"only {len(test_indices)} evaluation months "
+            f"(need {registry.MIN_EVAL_SAMPLES})"
+        )
 
-    if min(test_indices) < 12:
-        raise ValueError("Insufficient initial training samples")
+    if min(test_indices) < registry.MIN_TRAIN_SAMPLES:
+        raise InsufficientData(
+            f"only {min(test_indices)} training months before evaluation "
+            f"(need {registry.MIN_TRAIN_SAMPLES})"
+        )
 
     predictions = {
         BASELINE: [],
@@ -228,7 +226,8 @@ def train_provider(provider_id, filename):
         "experimental": True,
         "evaluation_method": "Expanding-window walk-forward",
         "evaluation_horizon_months": 1,
-        "trained_at": datetime.now(timezone.utc).isoformat()
+        "trained_at": datetime.now(timezone.utc).isoformat(),
+        "status": "trained"
     }
 
     with open(
@@ -248,15 +247,57 @@ def train_provider(provider_id, filename):
 
     return metadata
 
+def record_insufficient(provider_id, filename, reason):
+    """Keep a metrics file so the API can explain why there is no model."""
+    df = registry.load_rates(ALL_PROVIDERS[provider_id])
+    provider_dir = MODEL_DIR / provider_id
+    provider_dir.mkdir(exist_ok=True)
+    stale = provider_dir / "rate_forecaster.joblib"
+    if stale.exists():
+        stale.unlink()
+    metadata = {
+        "provider_id": provider_id,
+        "status": "insufficient_data",
+        "reason": reason,
+        "selected_model": BASELINE,
+        **registry.quality_report(df),
+        "results": {},
+        "beats_baseline": False,
+        "improvement_percent": 0.0,
+        "evaluation_records": 0,
+        "source_file": filename,
+        "source_verified": False,
+        "experimental": True,
+        "trained_at": datetime.now(timezone.utc).isoformat()
+    }
+    with open(provider_dir / "metrics.json", "w", encoding="utf-8") as file:
+        json.dump(metadata, file, indent=4)
+    print(f"\n{provider_id}: insufficient data ({reason}). Baseline only.")
+    return metadata
+
+
+class InsufficientData(Exception):
+    pass
+
+
+summary_path = MODEL_DIR / "summary.json"
 summary = {}
+if summary_path.exists():
+    with open(summary_path, encoding="utf-8") as file:
+        summary = json.load(file)
 
 for provider_id, filename in PROVIDERS.items():
-    summary[provider_id] = train_provider(
-        provider_id, filename
-    )
+    try:
+        summary[provider_id] = train_provider(
+            provider_id, filename
+        )
+    except InsufficientData as reason:
+        summary[provider_id] = record_insufficient(
+            provider_id, filename, str(reason)
+        )
 
 with open(
-    MODEL_DIR / "summary.json",
+    summary_path,
     "w",
     encoding="utf-8"
 ) as file:
@@ -267,6 +308,9 @@ print("MULTI-PROVIDER TRAINING COMPLETE")
 print("=" * 55)
 
 for provider_id, info in summary.items():
+    if info.get("status") == "insufficient_data":
+        print(f"{provider_id:12} | insufficient data: {info['reason']}")
+        continue
     selected = info["selected_model"]
     mae = info["results"][selected]["mae"]
     rmse = info["results"][selected]["rmse"]

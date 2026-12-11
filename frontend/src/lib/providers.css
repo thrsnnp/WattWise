@@ -1,0 +1,42 @@
+/* Region + provider picker (lib/providers.jsx) */
+.ww-provider-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.ww-provider-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  min-width: 0;
+}
+
+.ww-provider-picker label > span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  opacity: .85;
+}
+
+.ww-provider-picker select {
+  margin-top: 0;
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ww-provider-picker.compact {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .ww-provider-picker,
+  .ww-provider-picker.compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

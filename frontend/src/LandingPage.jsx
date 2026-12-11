@@ -38,13 +38,27 @@ const features = [
   }
 ];
 
-const providers = [
-  ['VECO', 'Visayan Electric'],
-  ['MECO', 'Mactan Electric Company'],
-  ['CEBECO I', 'Cebu I Electric Cooperative'],
-  ['CEBECO II', 'Cebu II Electric Cooperative'],
-  ['CEBECO III', 'Cebu III Electric Cooperative']
+// Mirrors ml/data/providers.json (kept static so the landing page works offline).
+const providerGroups = [
+  ['Cebu', 'Central Visayas', [
+    ['VECO', 'Visayan Electric'],
+    ['MECO', 'Mactan Electric Company'],
+    ['CEBECO I', 'Cebu I Electric Cooperative'],
+    ['CEBECO II', 'Cebu II Electric Cooperative'],
+    ['CEBECO III', 'Cebu III Electric Cooperative'],
+    ['BANELCO', 'Bantayan Island Electric Cooperative'],
+    ['CELCO', 'Camotes Electric Cooperative']
+  ]],
+  ['Bohol', 'Central Visayas', [
+    ['BOHECO I', 'Bohol I Electric Cooperative'],
+    ['BOHECO II', 'Bohol II Electric Cooperative'],
+    ['BLCI', 'Bohol Light Company']
+  ]],
+  ['Siquijor', 'Negros Island Region', [
+    ['PROSIELCO', 'Province of Siquijor Electric Cooperative']
+  ]]
 ];
+const providers = providerGroups.flatMap(([, , list]) => list);
 
 export default function LandingPage({go, session}) {
   return (
@@ -56,7 +70,7 @@ export default function LandingPage({go, session}) {
           <div className="ww-hero-copy">
             <div className="ww-kicker">
               <Zap size={15} fill="currentColor"/>
-              SMARTER ENERGY FOR CEBU
+              SMARTER ENERGY FOR CENTRAL VISAYAS
             </div>
 
             <h1>
@@ -234,7 +248,7 @@ export default function LandingPage({go, session}) {
 
       <section className="ww-section ww-provider-section">
         <div className="ww-section-heading">
-          <small>BUILT FOR CEBU HOUSEHOLDS</small>
+          <small>BUILT FOR CEBU, BOHOL AND SIQUIJOR HOUSEHOLDS</small>
           <h2>Local electricity. Personal insights.</h2>
           <p>
             Choose your provider to organize your
@@ -242,24 +256,30 @@ export default function LandingPage({go, session}) {
           </p>
         </div>
 
-        <div className="ww-provider-grid">
-          {providers.map(([short,name]) =>
-            <article key={short}>
-              <Building2 size={24}/>
-              <h3>{short}</h3>
-              <p>{name}</p>
-            </article>
-          )}
-        </div>
+        {providerGroups.map(([province, region, list]) =>
+          <div className="ww-provider-group" key={province}>
+            <h3>{province} <span>{region}</span></h3>
+            <div className="ww-provider-grid">
+              {list.map(([short,name]) =>
+                <article key={short}>
+                  <Building2 size={24}/>
+                  <h3>{short}</h3>
+                  <p>{name}</p>
+                </article>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="ww-disclosure">
           <ShieldCheck size={23}/>
           <p>
-            Provider selection is available for all five utilities.
-            Experimental rate forecasting currently uses a VECO
-            dataset ending November 2025, with source verification
-            pending. Other provider forecasting datasets are not
-            yet integrated. OCR results require user confirmation.
+            Rates and experimental forecasts are available for all
+            {' '}{providers.length} utilities, each from its own published
+            rate history. Source verification is pending, some months
+            are missing for some providers, and forecasts are not
+            official rates. Siquijor is listed under the Negros Island
+            Region (RA 12000). OCR results require user confirmation.
           </p>
         </div>
       </section>

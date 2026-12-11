@@ -6,9 +6,11 @@ import {
 import {
   ResponsiveContainer, LineChart, Line,
   CartesianGrid, XAxis, YAxis, Tooltip,
-  Legend, BarChart, Bar
+  Legend, BarChart, Bar, Cell
 } from 'recharts';
 import './ForecastPage.css';
+import { useProviders } from './lib/providers';
+import ProviderPicker from './lib/ProviderPicker';
 
 const money = n => Number(n).toLocaleString('en-PH', {
   style: 'currency',
@@ -30,8 +32,12 @@ async function getJSON(path, signal) {
   return response.json();
 }
 
+const fixed = (n, d = 4) => (n === null || n === undefined ? '—' : Number(n).toFixed(d));
+
 export default function ForecastPage({ profile }) {
-  const [providers, setProviders] = useState([]);
+  const {
+    providers, regions, error: providerError, retry: retryProviders
+  } = useProviders();
   const [provider, setProvider] = useState(
     profile?.provider_id || 'VECO'
   );
@@ -39,8 +45,8 @@ export default function ForecastPage({ profile }) {
   const [range, setRange] = useState('24');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [providerError, setProviderError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [compare, setCompare] = useState([]);
 
   useEffect(() => {
     if (profile?.provider_id) {
@@ -48,20 +54,6 @@ export default function ForecastPage({ profile }) {
     }
   }, [profile?.provider_id]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setProviderError('');
-
-    getJSON('/api/providers', controller.signal)
-      .then(setProviders)
-      .catch(e => {
-        if (e.name !== 'AbortError') {
-          setProviderError(e.message);
-        }
-      });
-
-    return () => controller.abort();
-  }, [retry]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,6 +88,21 @@ export default function ForecastPage({ profile }) {
   const currentMonth = new Date().toISOString().slice(0, 7);
 
   const selected = providers.find(p => p.id === provider);
+  const region = selected?.region;
+
+  useEffect(() => {
+    if (!region) return;
+    const controller = new AbortController();
+    getJSON('/api/rates/compare?region=' + encodeURIComponent(region), controller.signal)
+      .then(rows => setCompare(rows))
+      .catch(() => setCompare([]));
+    return () => controller.abort();
+  }, [region, retry]);
+
+  const compareData = [...compare]
+    .sort((a, b) => b.rate - a.rate)
+    .map(r => ({ ...r, label: r.short_name }));
+  const regionInfo = regions.find(r => r.id === region);
 
   const chartData = data ? [
     ...(range === 'all'
@@ -136,7 +143,8 @@ export default function ForecastPage({ profile }) {
           <h2>Know your rates.<br/>Plan your expenses.</h2>
           <p>
             Explore historical electricity prices and
-            experimental rate projections across Cebu.
+            experimental rate projections across Central Visayas
+            and Siquijor.
           </p>
         </div>
         <div className="ww-f-hero-icon">
@@ -145,25 +153,17 @@ export default function ForecastPage({ profile }) {
       </section>
 
       <section className="ww-f-toolbar">
-        <label>
-          Electricity provider
-          <select
-            value={provider}
-            onChange={e => setProvider(e.target.value)}
-          >
-            {providers.length === 0 && (
-              <option value={provider}>{provider}</option>
-            )}
-            {providers.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ProviderPicker
+          value={provider}
+          onChange={setProvider}
+          providers={providers}
+          regions={regions}
+          idPrefix="forecast"
+          className="ww-f-picker"
+        />
         <button
           className="ww-f-refresh"
-          onClick={() => setRetry(v => v + 1)}
+          onClick={() => { setRetry(v => v + 1); retryProviders(); }}
         >
           <RefreshCw size={17}/> Refresh
         </button>
@@ -194,14 +194,27 @@ export default function ForecastPage({ profile }) {
           <div className="ww-f-section-heading">
             <div>
               <h2>{data.latest.utility}</h2>
-              <p>Residential electricity rates</p>
+              <p>
+                Residential electricity rates
+                {selected?.service_area && <> · {selected.service_area}</>}
+                {selected?.province && <> · {selected.province}{regionInfo ? `, ${regionInfo.name}` : ''}</>}
+              </p>
             </div>
             <span className="ww-f-method">
-              {data.forecast.uses_ml
+              {data.forecast.forecast_status === 'insufficient'
+                ? 'Insufficient history'
+                : data.forecast.uses_ml
                 ? 'Machine learning'
                 : 'Statistical baseline'}
             </span>
           </div>
+
+          {selected?.dataset_note && (
+            <div className="ww-f-warning ww-f-note">
+              <Info size={20}/>
+              <p>{selected.dataset_note}</p>
+            </div>
+          )}
 
           <div className="ww-f-stats">
             <article className="ww-f-stat">
@@ -238,7 +251,7 @@ export default function ForecastPage({ profile }) {
             <article className="ww-f-stat">
               <BrainCircuit size={22}/>
               <span>Mean absolute error</span>
-              <strong>{data.forecast.mae.toFixed(4)}</strong>
+              <strong>{fixed(data.forecast.mae)}</strong>
               <small>PHP/kWh / One-month evaluation</small>
             </article>
           </div>
@@ -339,17 +352,19 @@ export default function ForecastPage({ profile }) {
               </div>
               <h3>{data.forecast.model}</h3>
               <p>
-                {data.forecast.uses_ml
+                {data.forecast.forecast_status === 'insufficient'
+                  ? 'There is not enough history to evaluate a model for this provider, so the latest recorded rate is repeated. This is a placeholder, not a prediction.'
+                  : data.forecast.uses_ml
                   ? 'A trained regression model estimates monthly rate changes using historical electricity prices.'
                   : 'The previous recorded rate is carried forward because this baseline achieved a lower MAE in our experiments.'}
               </p>
               <div className="ww-f-metric">
                 <span>MAE</span>
-                <b>{data.forecast.mae.toFixed(4)}</b>
+                <b>{fixed(data.forecast.mae)}</b>
               </div>
               <div className="ww-f-metric">
                 <span>RMSE</span>
-                <b>{data.forecast.rmse.toFixed(4)}</b>
+                <b>{fixed(data.forecast.rmse)}</b>
               </div>
               <div className="ww-f-metric">
                 <span>Evaluation months</span>
@@ -358,7 +373,7 @@ export default function ForecastPage({ profile }) {
               <div className="ww-f-metric">
                 <span>MAE improvement vs baseline</span>
                 <b>
-                  {data.forecast.improvement_percent.toFixed(2)}%
+                  {fixed(data.forecast.improvement_percent, 2)}%
                 </b>
               </div>
             </article>
@@ -390,6 +405,51 @@ export default function ForecastPage({ profile }) {
               </div>
             </article>
           </div>
+
+          {compareData.length > 1 && (
+            <article className="ww-f-panel">
+              <div className="ww-f-section-heading">
+                <div>
+                  <h2>Compare providers{regionInfo ? ` in ${regionInfo.name}` : ''}</h2>
+                  <p>Latest recorded residential rate for each provider. Months can differ, so check the date.</p>
+                </div>
+              </div>
+              <div className="ww-f-chart" style={{ height: Math.max(220, compareData.length * 34) }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={compareData} layout="vertical" margin={{ left: 10, right: 30 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false}/>
+                    <XAxis type="number" domain={[0, 'auto']} tickFormatter={v => 'P' + v} tick={{ fontSize: 11 }}/>
+                    <YAxis type="category" dataKey="label" width={90} tick={{ fontSize: 12 }}/>
+                    <Tooltip
+                      formatter={v => money(v) + '/kWh'}
+                      labelFormatter={(label, items) => {
+                        const row = items?.[0]?.payload;
+                        return row ? `${row.name} · ${monthLabel(row.date)}` : label;
+                      }}
+                    />
+                    <Bar dataKey="rate" name="Rate" radius={[0, 5, 5, 0]}>
+                      {compareData.map(r => (
+                        <Cell key={r.provider_id} fill={r.provider_id === provider ? '#FFD84D' : '#246BFD'}/>
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="ww-f-compare-list">
+                {compareData.map(r => (
+                  <button
+                    key={r.provider_id}
+                    type="button"
+                    className={r.provider_id === provider ? 'active' : ''}
+                    onClick={() => setProvider(r.provider_id)}
+                  >
+                    <span>{r.short_name}<small>{r.province} · {monthLabel(r.date)}</small></span>
+                    <b>{money(r.rate)}</b>
+                  </button>
+                ))}
+              </div>
+            </article>
+          )}
 
           <article className="ww-f-panel">
             <h2>Dataset transparency</h2>

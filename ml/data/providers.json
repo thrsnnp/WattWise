@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "notes": "Provider registry for WattWise. Each provider has its own CSV in ml/data and its own model folders in ml/models/providers/<id> and ml/models/experiment_v2/<id>. To add a provider: add its CSV, add an entry here, then run ml/train_multi.py <ID> and ml/train_v2.py <ID>. Set the WATTWISE_REGIONS environment variable (for example WATTWISE_REGIONS=VII) to limit which regions the backend serves.",
+  "regions": [
+    {
+      "id": "VII",
+      "name": "Central Visayas",
+      "label": "Region VII",
+      "provinces": ["Cebu", "Bohol"],
+      "classification_note": "Since Republic Act 12000 (June 2024), Region VII comprises Cebu and Bohol. Negros Oriental and Siquijor were moved to the Negros Island Region."
+    },
+    {
+      "id": "NIR",
+      "name": "Negros Island Region",
+      "label": "NIR",
+      "provinces": ["Siquijor"],
+      "classification_note": "Created by Republic Act 12000 (June 2024) from Negros Occidental, Negros Oriental and Siquijor. Siquijor was part of Central Visayas before then. WattWise currently covers only Siquijor in this region."
+    }
+  ],
+  "providers": [
+    {
+      "id": "VECO",
+      "name": "Visayan Electric",
+      "short_name": "VECO",
+      "type": "Private distribution utility",
+      "file": "veco_rates.csv",
+      "region": "VII",
+      "province": "Cebu",
+      "service_area": "Metro Cebu: Cebu City, Mandaue City, Talisay City, Naga City and nearby towns",
+      "reference_kwh": 200,
+      "source_url": "https://www.visayanelectric.com/customer-services/faq",
+      "enabled": true
+    },
+    {
+      "id": "MECO",
+      "name": "Mactan Electric Company",
+      "short_name": "MECO",
+      "type": "Private distribution utility",
+      "file": "meco_rates.csv",
+      "region": "VII",
+      "province": "Cebu",
+      "service_area": "Mactan Island: Lapu-Lapu City and Cordova",
+      "reference_kwh": null,
+      "source_url": "https://mecomactan.com/rates/",
+      "enabled": true
+    },
+    {
+      "id": "CEBECO_I",
+      "name": "Cebu I Electric Cooperative",
+      "short_name": "CEBECO I",
+      "type": "Electric cooperative",
+      "file": "cebeco_i_rates.csv",
+      "region": "VII",
+      "province": "Cebu",
+      "service_area": "Southern Cebu",
+      "reference_kwh": 100,
+      "source_url": "https://www.cebeco-1.com/",
+      "enabled": true
+    },
+    {
+      "id": "CEBECO_II",
+      "name": "Cebu II Electric Cooperative",
+      "short_name": "CEBECO II",
+      "type": "Electric cooperative",
+      "file": "cebeco_ii_rates.csv",
+      "region": "VII",
+      "province": "Cebu",
+      "service_area": "Northern Cebu",
+      "reference_kwh": null,
+      "source_url": "https://www.pinas.solar/electricity-rate-trends-philippines/",
+      "enabled": true
+    },
+    {
+      "id": "CEBECO_III",
+      "name": "Cebu III Electric Cooperative",
+      "short_name": "CEBECO III",
+      "type": "Electric cooperative",
+      "file": "cebeco_iii_rates.csv",
+      "region": "VII",
+      "province": "Cebu",
+      "service_area": "Western Cebu",
+      "reference_kwh": null,
+      "source_url": "https://www.pinas.solar/electricity-rate-trends-philippines/",
+      "enabled": true
+    },
+    {
+      "id": "BANELCO",
+      "name": "Bantayan Island Electric Cooperative",
+      "short_name": "BANELCO",
+      "type": "Electric cooperative",
+      "file": "banelco_mainland_rates.csv",
+      "region": "VII",
+      "province": "Cebu",
+      "service_area": "Bantayan Island: Bantayan, Madridejos and Santa Fe",
+      "reference_kwh": null,
+      "source_url": "https://banelcobantayan.com/",
+      "dataset_note": "Rates are for BANELCO's Bantayan mainland grid. Some smaller island barangays (for example Kinatarcan, Doong and Botigues) have been supplied separately and may have different rates.",
+      "enabled": true
+    },
+    {
+      "id": "CELCO",
+      "name": "Camotes Electric Cooperative",
+      "short_name": "CELCO",
+      "type": "Electric cooperative",
+      "file": "celco_rates.csv",
+      "region": "VII",
+      "province": "Cebu",
+      "service_area": "Camotes Islands: Poro, Tudela, San Francisco and Pilar",
+      "reference_kwh": null,
+      "source_url": "https://docs.google.com/spreadsheets/d/1oGc1iGpacELS6tkHjesvAeKZo8v2iv4UkYFY04e0p-I/edit?gid=0",
+      "dataset_note": "23 of 95 months have no published rate, including all of 2020 and October to November 2026. Missing months are left blank, not estimated.",
+      "enabled": true
+    },
+    {
+      "id": "BOHECO_I",
+      "name": "Bohol I Electric Cooperative",
+      "short_name": "BOHECO I",
+      "type": "Electric cooperative",
+      "file": "boheco_i_rates.csv",
+      "region": "VII",
+      "province": "Bohol",
+      "service_area": "Western and southern Bohol",
+      "reference_kwh": null,
+      "source_url": "https://boheco1.com/power-rates/",
+      "enabled": true
+    },
+    {
+      "id": "BOHECO_II",
+      "name": "Bohol II Electric Cooperative",
+      "short_name": "BOHECO II",
+      "type": "Electric cooperative",
+      "file": "boheco_ii_rates.csv",
+      "region": "VII",
+      "province": "Bohol",
+      "service_area": "Northern and eastern Bohol (21 municipalities)",
+      "reference_kwh": null,
+      "source_url": "https://boheco2.com.ph/rate-advisory",
+      "enabled": true
+    },
+    {
+      "id": "BLCI",
+      "name": "Bohol Light Company",
+      "short_name": "BLCI",
+      "type": "Private distribution utility",
+      "file": "blci_rates.csv",
+      "region": "VII",
+      "province": "Bohol",
+      "service_area": "Tagbilaran City",
+      "reference_kwh": null,
+      "source_url": "https://boholpower.ph/power-rates/",
+      "dataset_note": "BLCI's legislative franchise covers Tagbilaran City only. Its renewal was pending in Congress as of late 2024 (House Bill 10888).",
+      "enabled": true
+    },
+    {
+      "id": "PROSIELCO",
+      "name": "Province of Siquijor Electric Cooperative",
+      "short_name": "PROSIELCO",
+      "type": "Electric cooperative",
+      "file": "prosielco_rates.csv",
+      "region": "NIR",
+      "province": "Siquijor",
+      "service_area": "All of Siquijor: Larena, Enrique Villanueva, Maria, Lazi, San Juan and Siquijor",
+      "reference_kwh": null,
+      "source_url": "https://prosielco.com/",
+      "dataset_note": "December 2020 has no published rate and is left blank.",
+      "enabled": true
+    }
+  ]
+}

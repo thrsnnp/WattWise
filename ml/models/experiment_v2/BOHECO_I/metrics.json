@@ -1,0 +1,32 @@
+{
+    "provider_id": "BOHECO_I",
+    "observed_records": 95,
+    "usable_samples": 92,
+    "evaluation_samples": 12,
+    "baseline_mae": 0.4658333333333335,
+    "baseline_rmse": 0.5721523689834144,
+    "ml_mae": 0.4672540730415628,
+    "ml_rmse": 0.5679823614133419,
+    "improvement_percent": -0.304988846131516,
+    "beats_baseline": false,
+    "selected_alphas": [
+        100,
+        100,
+        100,
+        1000,
+        1000,
+        100,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+    ],
+    "final_alpha": 1000,
+    "dataset_end": "2026-11",
+    "source_verified": false,
+    "experimental": true,
+    "status": "trained",
+    "trained_at": "2026-12-11T15:10:20.823580+00:00"
+}

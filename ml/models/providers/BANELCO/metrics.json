@@ -1,0 +1,50 @@
+{
+    "provider_id": "BANELCO",
+    "selected_model": "Previous Month Baseline",
+    "best_ml_model": "Random Forest",
+    "records": 95,
+    "calendar_months": 95,
+    "missing_rates": 0,
+    "usable_samples": 89,
+    "evaluation_records": 12,
+    "evaluation_dates": [
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11"
+    ],
+    "dataset_start": "2019-01",
+    "dataset_end": "2026-11",
+    "latest_rate": 11.2,
+    "results": {
+        "Previous Month Baseline": {
+            "mae": 0.03083333333333386,
+            "rmse": 0.048733971724045026
+        },
+        "Random Forest": {
+            "mae": 0.055406772093653966,
+            "rmse": 0.06390509198571251
+        },
+        "Ridge Regression": {
+            "mae": 0.058927204291729186,
+            "rmse": 0.07356877417214115
+        }
+    },
+    "beats_baseline": false,
+    "improvement_percent": 0.0,
+    "source_file": "banelco_mainland_rates.csv",
+    "source_verified": false,
+    "experimental": true,
+    "evaluation_method": "Expanding-window walk-forward",
+    "evaluation_horizon_months": 1,
+    "trained_at": "2026-12-11T15:09:52.177867+00:00",
+    "status": "trained"
+}

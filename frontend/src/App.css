@@ -1073,3 +1073,113 @@ header .yellow {
     background: #eff5ff !important;
 }
 
+
+/* HERO: fit the first screen (desktop/tablet landscape) */
+@media (min-width: 801px) {
+  .ww-hero-inner {
+    min-height: calc(100vh - 68px);
+    min-height: calc(100svh - 68px);
+    box-sizing: border-box;
+    padding-top: clamp(24px, 5vh, 95px);
+    padding-bottom: clamp(24px, 5vh, 100px);
+    gap: clamp(30px, 4vw, 65px);
+  }
+
+  .ww-kicker {
+    padding: clamp(6px, 1vh, 10px) 14px;
+  }
+
+  .ww-hero h1 {
+    font-size: clamp(36px, min(5.3vw, 8.5vh), 78px);
+    margin: clamp(12px, 2.5vh, 24px) 0;
+  }
+
+  .ww-hero-copy > p {
+    font-size: clamp(14px, min(1.2vw, 2.1vh), 17px);
+    line-height: 1.65;
+  }
+
+  .ww-actions {
+    margin: clamp(16px, 3vh, 30px) 0;
+  }
+
+  /* preview card height follows its width, so cap the width by screen height */
+  .ww-hero-visual {
+    width: 100%;
+    max-width: min(560px, 68vh);
+    justify-self: center;
+    padding: clamp(16px, 3vh, 35px) 10px;
+  }
+
+  .ww-preview-top {
+    padding: clamp(10px, 1.6vh, 17px) 20px;
+  }
+
+  .ww-preview-body {
+    padding: clamp(14px, 2.2vh, 24px);
+  }
+
+  .ww-preview-body h3 {
+    font-size: clamp(17px, 2.4vh, 23px);
+    margin: 6px 0 clamp(10px, 1.8vh, 20px);
+  }
+
+  .ww-preview-metrics > div {
+    padding: clamp(10px, 1.6vh, 17px);
+  }
+
+  .ww-preview-chart {
+    padding: clamp(12px, 1.8vh, 20px);
+  }
+
+  .ww-bars {
+    height: clamp(60px, 12vh, 135px);
+    margin: clamp(10px, 1.8vh, 20px) 0 8px;
+  }
+
+  .ww-preview-bottom {
+    margin-top: clamp(8px, 1.4vh, 16px);
+  }
+
+  .ww-floating {
+    padding: clamp(10px, 1.4vh, 15px);
+  }
+
+  .ww-floating-top {
+    right: -10px;
+  }
+
+  .ww-floating-bottom {
+    left: -20px;
+  }
+}
+
+/* Landing provider list grouped by province (Central Visayas + Siquijor) */
+.ww-provider-strip > div {
+  gap: 18px 38px;
+}
+
+.ww-provider-group + .ww-provider-group {
+  margin-top: 26px;
+}
+
+.ww-provider-group > h3 {
+  font-size: 16px;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ww-provider-group > h3 span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0;
+}
+
+@media (min-width: 1001px) {
+  .ww-provider-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+}
