@@ -1,0 +1,49 @@
+{
+    "provider_id": "CEBECO_III",
+    "selected_model": "Previous Month Baseline",
+    "best_ml_model": "Ridge Regression",
+    "records": 46,
+    "calendar_months": 46,
+    "missing_rates": 0,
+    "usable_samples": 40,
+    "evaluation_records": 12,
+    "evaluation_dates": [
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10"
+    ],
+    "dataset_start": "2023-01",
+    "dataset_end": "2026-10",
+    "latest_rate": 14.06,
+    "results": {
+        "Previous Month Baseline": {
+            "mae": 0.8775000000000003,
+            "rmse": 0.9483186876432065
+        },
+        "Random Forest": {
+            "mae": 1.3229406681397304,
+            "rmse": 1.6377873318451408
+        },
+        "Ridge Regression": {
+            "mae": 1.1379535807311787,
+            "rmse": 1.430200157724868
+        }
+    },
+    "beats_baseline": false,
+    "improvement_percent": 0.0,
+    "source_file": "cebeco_iii_rates.csv",
+    "source_verified": false,
+    "experimental": true,
+    "evaluation_method": "Expanding-window walk-forward",
+    "evaluation_horizon_months": 1,
+    "trained_at": "2026-12-11T06:28:34.386438+00:00"
+}

@@ -1,0 +1,30 @@
+{
+    "provider_id": "CEBECO_II",
+    "observed_records": 44,
+    "usable_samples": 38,
+    "evaluation_samples": 12,
+    "baseline_mae": 0.8583333333333335,
+    "baseline_rmse": 1.1166243773086808,
+    "ml_mae": 0.8800726371313269,
+    "ml_rmse": 1.1685895172088077,
+    "improvement_percent": -2.5327344230671898,
+    "beats_baseline": false,
+    "selected_alphas": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+    ],
+    "final_alpha": 1000,
+    "dataset_end": "2026-09",
+    "source_verified": false,
+    "experimental": true
+}

@@ -1,0 +1,23 @@
+{
+    "selected_model": "Ridge Regression",
+    "records": 95,
+    "evaluation_records": 12,
+    "dataset_start": "2018-01-01",
+    "dataset_end": "2025-11-01",
+    "results": {
+        "Previous Month Baseline": {
+            "mae": 0.5499999999999998,
+            "rmse": 0.6415995635908738
+        },
+        "Random Forest": {
+            "mae": 0.49379734728614116,
+            "rmse": 0.6121984399232142
+        },
+        "Ridge Regression": {
+            "mae": 0.45760358029666487,
+            "rmse": 0.5283413129929777
+        }
+    },
+    "beats_baseline": true,
+    "source_verified": false
+}

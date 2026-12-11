@@ -1,0 +1,43 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node.js
+node_modules/
+dist/
+.vite/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backup files
+*.backup*
+*.bak
+*.zip
+
+# Logs
+*.log
+
+# Deployment
+.vercel/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Private bill uploads
+uploads/
+
+# Additional development backups
+frontend/src_backup_*/
+backend/main_backup.py
+frontend/src/lib/testConnection.js

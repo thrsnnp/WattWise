@@ -1,0 +1,30 @@
+{
+    "provider_id": "MECO",
+    "observed_records": 59,
+    "usable_samples": 56,
+    "evaluation_samples": 12,
+    "baseline_mae": 0.8624833333333334,
+    "baseline_rmse": 1.0602246688005958,
+    "ml_mae": 0.8678189771184969,
+    "ml_rmse": 1.0538141937516996,
+    "improvement_percent": -0.6186373207401291,
+    "beats_baseline": false,
+    "selected_alphas": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        100
+    ],
+    "final_alpha": 1000,
+    "dataset_end": "2026-11",
+    "source_verified": false,
+    "experimental": true
+}

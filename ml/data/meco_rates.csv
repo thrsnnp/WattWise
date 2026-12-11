@@ -1,0 +1,60 @@
+date,rate,provider_id,customer_class,reference_consumption_kwh,unit,rate_definition,vat_status,source_screenshot
+2022-01,10.0920,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/JANUARY 2022.png
+2022-02,12.1224,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/FEBRUARY 2022.png
+2022-03,10.9050,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/MARCH 2022.png
+2022-04,11.9134,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/APRIL 2022.png
+2022-05,11.4181,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/MAY 2022.png
+2022-06,11.3246,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/JUNE 2022.png
+2022-07,13.3318,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/JULY 2022.png
+2022-08,14.1550,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/AUGUST 2022.png
+2022-09,13.3174,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/SEPTEMBER 2022.png
+2022-10,14.2075,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/OCTOBER 2022.png
+2022-11,14.3855,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/NOVEMBER 2022.png
+2022-12,13.7582,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2022/DECEMBER 2022.png
+2023-01,13.3603,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/JANUARY 2023.png
+2023-02,12.5373,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/FEBRUARY 2023.png
+2023-03,12.5366,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/MARCH 2023.png
+2023-04,11.8609,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/APRIL 2023.png
+2023-05,11.9779,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/MAY 2023.png
+2023-06,12.3621,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/JUNE 2023.png
+2023-07,11.0514,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/JULY 2023.png
+2023-08,10.4024,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/AUGUST 2023.png
+2023-09,10.5812,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/SEPTEMBER 2023.png
+2023-10,10.4592,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/OCTOBER 2023.png
+2023-11,9.1518,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/NOVEMBER 2023.png
+2023-12,9.1288,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2023/DECEMBER 2023.png
+2024-01,9.4608,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/JANUARY 2024.png
+2024-02,9.4882,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/FEBRUARY 2024.png
+2024-03,9.2087,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/MARCH 2024.png
+2024-04,9.5467,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/APRIL 2024.png
+2024-05,11.0185,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/MAY 2024.png
+2024-06,10.3532,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/JUNE 2024.png
+2024-07,12.1827,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/JULY 2024.png
+2024-08,12.0317,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/AUGUST 2024.png
+2024-09,13.1598,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/SEPTEMBER 2024.png
+2024-10,11.0615,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/OCTOBER 2024.png
+2024-11,11.8095,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/NOVEMBER 2024.png
+2024-12,11.3114,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2024/DECEMBER 2024.png
+2025-01,10.5308,MECO,Residential,,PHP/kWh,Total Average Rate,not_explicitly_confirmed,rates ss/MECO/2025/JANUARY 2025.png
+2025-02,10.4681,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/FEBRUARY 2025.png
+2025-03,9.6548,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/MARCH 2025.png
+2025-04,11.5956,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/APRIL 2025.png
+2025-05,10.6560,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/MAY 2025.png
+2025-06,9.9303,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/JUNE 2025.png
+2025-07,9.8764,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/JULY 2025.png
+2025-08,10.3589,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/AUGUST 2025.png
+2025-09,12.4111,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/SEPTEMBER 2025.png
+2025-10,11.0864,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/OCTOBER 2025.png
+2025-11,12.0824,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/NOVEMBER 2025.png
+2025-12,11.9385,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2025/DECEMBER 2025.png
+2026-01,13.3059,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2026/JANUARY 2026.png
+2026-02,11.3618,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2026/FEBRUARY 2026.png
+2026-03,11.3499,MECO,Residential,,PHP/kWh,Total Average Rate,inclusive_explicit,rates ss/MECO/2026/MARCH 2026.png
+2026-04,11.9767,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/APRIL 2026.png
+2026-05,11.0078,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/MAY 2026.png
+2026-06,12.3678,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/JUNE 2026.png
+2026-07,13.4933,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/JULY 2026.png
+2026-08,15.0586,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/AUGUST 2026.png
+2026-09,15.9806,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/SEPTEMBER 2026.png
+2026-10,15.7206,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/OCTOBER 2026.png
+2026-11,15.6666,MECO,Residential,,PHP/kWh,Average Rate After VAT,inclusive_explicit,rates ss/MECO/2026/NOVEMBER 2026.png
