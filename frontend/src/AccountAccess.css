@@ -1,0 +1,82 @@
+
+.ww-access-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #f1f4fb;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.ww-access-card {
+  width: min(100%, 460px);
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid #dce3ef;
+  border-radius: 22px;
+  padding: 36px;
+  text-align: center;
+  box-shadow: 0 12px 40px #10234c0d;
+}
+
+.ww-access-brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #10234c;
+  margin-bottom: 32px;
+}
+
+.ww-access-brand svg,
+.ww-access-brand span {
+  color: #eab308;
+}
+
+.ww-access-icon {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.ww-access-card h1 {
+  color: #10234c;
+  font-size: 28px;
+  margin: 0 0 16px;
+}
+
+.ww-access-card p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+
+.ww-access-card button {
+  width: 100%;
+  padding: 14px;
+  margin: 24px 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #1945bd;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ww-access-card button:hover {
+  background: #153a9e;
+}
+
+.ww-access-card small {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}

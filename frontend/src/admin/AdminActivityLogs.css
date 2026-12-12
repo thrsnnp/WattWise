@@ -1,0 +1,382 @@
+/* WATTWISE ADMIN ACTIVITY LOGS */
+
+.ww-logs > p {
+  color: #64748b;
+  margin-bottom: 28px;
+}
+
+.ww-logs-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.ww-logs-cards article {
+  padding: 24px;
+  border: 1px solid #dce3ef;
+  border-radius: 16px;
+  background: white;
+}
+
+.ww-logs-card-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.ww-logs-card-label svg {
+  color: #1945bd;
+  flex-shrink: 0;
+}
+
+.ww-logs-cards strong {
+  display: block;
+  color: #1945bd;
+  font-size: 34px;
+  margin-top: 20px;
+}
+
+.ww-logs-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ww-logs-toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ww-logs-filters {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ww-logs-search {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #dce3ef;
+  border-radius: 9px;
+  padding: 0 12px;
+  color: #64748b;
+}
+
+.ww-logs-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 12px 0;
+  font: inherit;
+  outline: none;
+}
+
+.ww-logs-search:focus-within {
+  outline: 2px solid #1945bd;
+}
+
+.ww-logs-filters select,
+.ww-logs-filters input[type="date"] {
+  padding: 11px 12px;
+  border: 1px solid #dce3ef;
+  border-radius: 9px;
+  background: white;
+  color: #10234c;
+  font: inherit;
+}
+
+.ww-logs-table-wrap {
+  overflow-x: auto;
+}
+
+.ww-logs-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.ww-logs-table th {
+  background: #f1f4fb;
+  color: #64748b;
+  font-weight: 600;
+  padding: 15px 12px;
+  white-space: nowrap;
+}
+
+.ww-logs-table td {
+  padding: 17px 12px;
+  border-bottom: 1px solid #e5eaf2;
+  color: #10234c;
+}
+
+.ww-logs-badge {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ww-logs-badge.suspended {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.ww-logs-badge.reactivated {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.ww-logs-badge.neutral {
+  color: #1945bd;
+  background: #e8edfa;
+}
+
+.ww-logs-view {
+  border: 1px solid #dce3ef;
+  border-radius: 8px;
+  padding: 9px 14px;
+  color: #1945bd;
+  background: white;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ww-logs-view:hover {
+  background: #f1f4fb;
+}
+
+.ww-logs-empty {
+  text-align: center;
+  color: #64748b;
+  padding: 35px 15px;
+}
+
+.ww-logs-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.ww-logs-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ww-logs-pagination button {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid #dce3ef;
+  border-radius: 7px;
+  background: white;
+  color: #1945bd;
+  cursor: pointer;
+}
+
+.ww-logs-pagination button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.ww-logs-page-number {
+  background: #1945bd;
+  color: white;
+  border-radius: 7px;
+  padding: 9px 13px;
+}
+
+.ww-logs .ww-logs-limit {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 20px;
+}
+
+.ww-logs-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.ww-logs-privacy > svg {
+  flex-shrink: 0;
+  color: #1945bd;
+}
+
+.ww-logs-dialog {
+  width: min(640px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: #10234c;
+  background: white;
+  box-shadow: 0 24px 80px #0003;
+  overflow: auto;
+}
+
+.ww-logs-dialog::backdrop {
+  background: #0f172a88;
+  backdrop-filter: blur(3px);
+}
+
+.ww-logs-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px;
+  border-bottom: 1px solid #e5eaf2;
+}
+
+.ww-logs-dialog-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ww-logs-dialog-header p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.ww-logs-dialog-header button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.ww-logs-dialog-body {
+  padding: 24px;
+}
+
+.ww-logs-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ww-logs-detail-grid > div,
+.ww-logs-reason {
+  padding: 15px;
+  border-radius: 9px;
+  background: #f1f4fb;
+  overflow-wrap: anywhere;
+}
+
+.ww-logs-detail-grid span,
+.ww-logs-reason span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+.ww-logs-detail-grid strong {
+  font-size: 14px;
+}
+
+.ww-logs-reason {
+  margin-top: 14px;
+}
+
+.ww-logs-reason p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.ww-logs-dialog-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 24px;
+  border-top: 1px solid #e5eaf2;
+  background: white;
+}
+
+@media (max-width: 760px) {
+  .ww-logs-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .ww-logs-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .ww-logs-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ACTIVITY LOGS MODAL CENTERING FIX */
+
+dialog.ww-logs-dialog[open] {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  transform: none !important;
+
+  width: min(640px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: 85dvh;
+
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #ffffff;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.ww-logs-dialog .ww-logs-dialog-header h2 {
+  display: block !important;
+  visibility: visible !important;
+  color: #10234c !important;
+  font-size: 20px !important;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.ww-logs-dialog .ww-logs-dialog-header {
+  background: #ffffff;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.ww-logs-dialog .ww-logs-dialog-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: #ffffff;
+}

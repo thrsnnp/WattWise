@@ -1,0 +1,225 @@
+/* WATTWISE ML MODEL MONITORING */
+
+.ww-models .ww-admin-panel {
+  margin-bottom: 24px;
+}
+
+.ww-models .ww-admin-refresh {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  width: auto;
+}
+
+.ww-models .ww-admin-refresh svg {
+  display: inline-block !important;
+  flex-shrink: 0;
+  margin: 0 !important;
+}
+
+.ww-model-distribution {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  padding: 20px 0;
+  flex-wrap: wrap;
+}
+
+.ww-model-pie {
+  width: 240px;
+  height: 240px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ww-model-pie-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ww-model-pie-center strong {
+  font-size: 30px;
+  color: #10234c;
+}
+
+.ww-model-pie-center span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ww-model-legend {
+  flex: 1;
+  min-width: 220px;
+  display: grid;
+  gap: 16px;
+}
+
+.ww-model-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ww-model-legend i {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.ww-model-legend span {
+  flex: 1;
+}
+
+.ww-model-legend small {
+  font-size: 12px !important;
+  letter-spacing: normal !important;
+  color: #64748b;
+}
+
+.ww-model-table {
+  min-width: 850px;
+}
+
+.ww-model-table .ww-logs-badge {
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.ww-model-explanation {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.ww-model-explanation article {
+  background: #f1f4fb;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.ww-model-explanation p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+dialog.ww-model-dialog[open] {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  transform: none !important;
+  width: min(850px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: 85dvh;
+  border: 0;
+  border-radius: 18px;
+  padding: 0;
+  overflow-y: auto;
+  background: white;
+  box-sizing: border-box;
+}
+
+.ww-model-dialog .ww-logs-dialog-header h2 {
+  display: block !important;
+  visibility: visible !important;
+  color: #10234c !important;
+  font-size: 20px !important;
+}
+
+.ww-model-dialog .ww-logs-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: white;
+}
+
+.ww-model-dialog .ww-logs-dialog-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: white;
+}
+
+.ww-model-comparison {
+  width: 100%;
+  height: 250px;
+  min-width: 0;
+  margin: 20px 0;
+}
+
+.ww-model-selected {
+  display: block;
+  font-size: 11px !important;
+  letter-spacing: normal !important;
+  color: #166534 !important;
+  margin-top: 5px;
+}
+
+.ww-model-test-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+.ww-model-test-controls select {
+  border: 1px solid #dce3ef;
+  border-radius: 8px;
+  padding: 10px 14px;
+  height: 44px;
+  color: #10234c;
+  background: white;
+}
+
+.ww-model-test-controls .ww-admin-refresh {
+  height: 44px;
+}
+
+.ww-model-test-description {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ww-model-forecast-result {
+  padding: 16px;
+  background: #f1f4fb;
+  border-radius: 10px;
+}
+
+.ww-model-forecast-result > strong {
+  color: #166534;
+}
+
+.ww-model-forecast-result .ww-rate-notice {
+  margin: 16px 0 0;
+}
+
+@media (max-width: 700px) {
+  .ww-model-explanation {
+    grid-template-columns: 1fr;
+  }
+
+  .ww-model-distribution {
+    justify-content: center;
+  }
+
+  .ww-model-legend {
+    width: 100%;
+  }
+}
