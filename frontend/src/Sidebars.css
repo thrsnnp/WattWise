@@ -303,3 +303,81 @@
     margin: 0;
     font-size: 12px;
 }
+
+
+/* WattWise compact mobile guest navigation */
+
+.ww-site-header > .ww-guest-menu-toggle {
+    display: none;
+}
+
+@media (max-width: 850px) {
+
+    .ww-site-header.ww-guest-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0;
+        padding: 12px 16px;
+        min-height: 64px;
+        box-sizing: border-box;
+    }
+
+    .ww-guest-header > .brand {
+        margin: 0;
+        font-size: 23px;
+        white-space: nowrap;
+    }
+
+    .ww-site-header.ww-guest-header > .ww-guest-menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        margin: 0;
+        border: 1px solid rgba(255,255,255,.24);
+        border-radius: 12px;
+        background: rgba(255,255,255,.09);
+        color: #ffffff;
+        cursor: pointer;
+    }
+
+    .ww-site-header.ww-guest-header > nav {
+        display: none;
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .ww-site-header.ww-guest-header > nav.ww-menu-open {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding-top: 14px;
+        margin-top: 12px;
+        border-top: 1px solid rgba(255,255,255,.18);
+    }
+
+    .ww-site-header.ww-guest-header > nav > button {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 44px;
+        padding: 12px 14px;
+        font-size: 14px;
+        margin: 0;
+        border-radius: 10px;
+        text-align: left;
+    }
+
+    .ww-site-header.ww-guest-header > nav > button.yellow {
+        justify-content: center;
+        margin-top: 6px;
+        border-radius: 12px;
+    }
+}

@@ -4,7 +4,7 @@ import './AccountAccess.css';
 import ForecastPage from './ForecastPage';
 import LandingPage from './LandingPage';
 import React,{useState,useEffect} from 'react';
-import {Zap,ArrowUpRight,LayoutDashboard,ScanLine,Wallet,Plug,ChartNoAxesCombined,Leaf,Menu,ArrowRight} from 'lucide-react';
+import {Zap,ArrowUpRight,LayoutDashboard,ScanLine,Wallet,Plug,ChartNoAxesCombined,Leaf,Menu,X,ArrowRight} from 'lucide-react';
 
 import BillScanner from './BillScanner';
 import PersonalOverview from './PersonalOverview';
@@ -35,6 +35,19 @@ const subtitles={
 const icons=[LayoutDashboard,ChartNoAxesCombined,ScanLine,Wallet,Plug,Zap,Leaf];
 export default function App(){const [page,P]=useState('Home'),[forecast,F]=useState(null),[error,E]=useState(''),[rate,R]=useState(''),[kwh,K]=useState(''),[budget,B]=useState(''),[result,S]=useState(null),[name,N]=useState('Fan'),[watts,W]=useState(60),[hours,J]=useState(8),[reduction,D]=useState(10),[items,I]=useState([]),[inventoryVersion,setInventoryVersion]=useState(0);const [session,setSession]=useState(null),[ready,setReady]=useState(false),[profile,setProfile]=useState(null),[profileReady,setProfileReady]=useState(false),[profileError,setProfileError]=useState('');
 const [accountStatus,setAccountStatus]=useState(null);
+const [guestMenuOpen,setGuestMenuOpen]=useState(false);
+
+useEffect(() => {
+  setGuestMenuOpen(false);
+}, [session]);
+
+useEffect(() => {
+  function closeMenu(event) {
+    if (event.key === 'Escape') setGuestMenuOpen(false);
+  }
+  window.addEventListener('keydown', closeMenu);
+  return () => window.removeEventListener('keydown', closeMenu);
+}, []);
 const {providers:catalog}=useProviders();
 // A provider outside Central Visayas (saved before the scope change) has no rates here.
 const outOfScope=Boolean(profile?.provider_id)&&catalog.length>0&&!catalog.some(p=>p.id===profile.provider_id);
@@ -188,7 +201,7 @@ useEffect(() => {
 
   return () => controller.abort();
 }, [profile?.provider_id]);
-function go(p){P(p);S(null);E('');window.scrollTo(0,0)}async function post(path,data){E('');S(null);try{let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw Error('Check your inputs and backend connection.');let v=await r.json();S(v);return v}catch(e){E(e.message)}}const field=(label,value,set,min=0)=> <label>{label}<input type="number" min={min} step="any" value={value} onChange={e=>set(e.target.value)} required/></label>;if (ready && session && profileReady &&
+function go(p){setGuestMenuOpen(false);P(p);S(null);E('');window.scrollTo(0,0)}async function post(path,data){E('');S(null);try{let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(!r.ok)throw Error('Check your inputs and backend connection.');let v=await r.json();S(v);return v}catch(e){E(e.message)}}const field=(label,value,set,min=0)=> <label>{label}<input type="number" min={min} step="any" value={value} onChange={e=>set(e.target.value)} required/></label>;if (ready && session && profileReady &&
     accountStatus === 'suspended') {
   return (
     <AccountSuspended
@@ -221,7 +234,25 @@ if (ready && session && profileReady && !profileError && profile?.role === 'admi
       profile?.id === session.user.id &&
       profile?.provider_id &&
       !outOfScope
-    );const needsAuth=privatePage&&!session;return <><header className="ww-site-header"><button className="brand" onClick={()=>go('Home')}><Zap fill="#ffd84d"/> WattWise<span>.</span></button><nav><button onClick={()=>go('Home')}>Home</button><button onClick={()=>go('Forecast')} aria-current={page==='Forecast'?'page':undefined}>Rates</button>
+    );const needsAuth=privatePage&&!session;return <><header className={'ww-site-header' + (!session ? ' ww-guest-header' : '')}><button className="brand" onClick={()=>go('Home')}><Zap fill="#ffd84d"/> WattWise<span>.</span></button>
+        {!session && (
+          <button
+            type="button"
+            className="ww-guest-menu-toggle"
+            aria-label={guestMenuOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={guestMenuOpen}
+            aria-controls="ww-site-navigation"
+            onClick={() => setGuestMenuOpen(open => !open)}
+          >
+            {guestMenuOpen ? <X size={24}/> : <Menu size={24}/>}
+          </button>
+        )}
+        <nav
+          id="ww-site-navigation"
+          aria-label="Main navigation"
+          className={!session && guestMenuOpen ? 'ww-menu-open' : undefined}
+        >
+        <button onClick={()=>go('Home')}>Home</button><button onClick={()=>go('Forecast')} aria-current={page==='Forecast'?'page':undefined}>Rates</button>
     {!session&&(
       <button
         onClick={()=>go('How to Save Electricity')}
