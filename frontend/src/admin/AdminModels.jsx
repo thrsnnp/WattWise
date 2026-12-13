@@ -31,6 +31,7 @@ import './AdminActivityLogs.css';
 import './AdminProviders.css';
 import './AdminRates.css';
 import './AdminModels.css';
+import { supabase } from '../lib/supabase';
 
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -71,6 +72,39 @@ export default function AdminModels() {
   const [testing, setTesting] = useState(false);
   const [testError, setTestError] = useState('');
 
+  const [training, setTraining] = useState(null);
+  const [trainingReport, setTrainingReport] = useState([]);
+  const trainingLock = useRef(false);
+  async function retrain(ids) {
+    if (trainingLock.current || !ids.length) return;
+    if (!window.confirm(`Retrain ${ids.length} provider(s) using current database rates? Successful results become active.`)) return;
+    trainingLock.current = true;
+    setTrainingReport([]);
+    setSelected(null);
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        setTraining({id, done: i, total: ids.length});
+        try {
+          const {data, error} = await supabase.auth.getSession();
+          if (error || !data.session?.access_token) throw new Error('Sign in again.');
+          const response = await fetch(API_URL + '/api/admin/models/retrain?provider_id=' + encodeURIComponent(id), {
+            method: 'POST', headers: {Authorization: 'Bearer ' + data.session.access_token}
+          });
+          const result = await response.json();
+          if (!response.ok || result.success !== true) throw new Error(typeof result.detail === 'string' ? result.detail : result.status || 'Activation not confirmed');
+          setTrainingReport(r => [...r, {id, ok:true, message:`Version ${result.version}: ${result.selected_model}`}]);
+        } catch (err) {
+          setTrainingReport(r => [...r, {id, ok:false, message:err.message + ' — check active version before retrying.'}]);
+          break;
+        }
+      }
+    } finally {
+      trainingLock.current = false;
+      setTraining(null);
+      setRetry(v => v + 1);
+    }
+  }
   const dialogRef = useRef(null);
   const testRef = useRef(null);
 
@@ -295,6 +329,13 @@ export default function AdminModels() {
         and prediction reliability.
       </p>
 
+      <section className="ww-admin-panel ww-training-panel">
+        <div className="ww-logs-toolbar"><div><h2>Model retraining</h2><p>Evaluate current rates and activate the lowest-MAE method.</p></div>
+          <button className="ww-admin-refresh" disabled={!!training || loading || !available.length} onClick={() => retrain(available.map(p => p.id))}><RefreshCw size={17}/>Retrain All</button>
+        </div>
+        {training && <div role="status">Training {training.id} ({training.done + 1}/{training.total})<progress max={training.total} value={training.done}/><p>Keep this page open until training finishes.</p></div>}
+        {trainingReport.length > 0 && <div aria-live="polite">{trainingReport.map(r => <p key={r.id}>{r.ok ? 'Saved' : 'Not confirmed'} — {r.id}: {r.message}</p>)}</div>}
+      </section>
       <div className="ww-logs-cards ww-provider-cards">
         {cards.map(([label, value, Icon]) => (
           <article key={label}>
@@ -455,6 +496,7 @@ export default function AdminModels() {
                     <th>MAE</th>
                     <th>RMSE</th>
                     <th>MAE improvement</th>
+                    <th>Version / evaluation</th>
                     <th>Details</th>
                   </tr>
                 </thead>
@@ -491,7 +533,9 @@ export default function AdminModels() {
                               ) + '%'}
                         </td>
 
+                        <td>{m?.model_version ? `v${m.model_version}` : 'Original'}<small className="ww-training-status">{(m?.evaluation_stale ?? p.evaluation_stale) === true ? 'Retraining needed' : (m?.evaluation_stale ?? p.evaluation_stale) === false ? 'Current dataset' : 'Status unknown'}</small></td>
                         <td>
+                          <button disabled={!!training || !p.available} className="ww-logs-view" onClick={() => retrain([p.id])}>Retrain</button>{' '}
                           <button
                             className="ww-logs-view"
                             onClick={() => openDetails(p)}
@@ -505,7 +549,7 @@ export default function AdminModels() {
 
                   {!visible.length && (
                     <tr>
-                      <td colSpan={6}>
+                      <td colSpan={7}>
                         <div className="ww-logs-empty">
                           No matching models found.
                         </div>
@@ -640,6 +684,8 @@ export default function AdminModels() {
                   <div className="ww-logs-detail-grid">
                     {[
                       ['Provider ID', selected.id],
+                      ['Active version', metrics.model_version ?? 'Original'],
+                      ['Evaluation stale', metrics.evaluation_stale == null ? 'Unknown' : metrics.evaluation_stale ? 'Yes' : 'No'],
                       ['Selected model', metrics.selected_model],
                       ['Reported best ML model', metrics.best_ml_model],
                       ['Historical records', metrics.records],

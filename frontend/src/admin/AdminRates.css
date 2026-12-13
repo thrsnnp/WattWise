@@ -120,3 +120,37 @@
   flex-shrink: 0;
   margin: 0 !important;
 }
+
+.ww-rate-editor[open]{position:fixed!important;inset:0!important;margin:auto!important;width:min(600px,calc(100vw - 32px));max-height:90dvh;overflow:auto;border:1px solid #dce3ef;border-radius:16px;padding:24px;background:white;color:#10234c;box-sizing:border-box;z-index:1000}.ww-rate-editor::backdrop{background:rgba(15,23,42,.55)}.ww-rate-editor-fields{display:grid;gap:14px;margin:20px 0}.ww-rate-editor-fields label{display:grid;gap:6px;font-weight:600}.ww-rate-editor-fields input:not([type=checkbox]),.ww-rate-editor-fields textarea{width:100%;box-sizing:border-box;border:1px solid #dce3ef;border-radius:8px;padding:10px;background:white;color:#10234c}.ww-rate-editor-fields .ww-rate-confirm{display:flex;align-items:flex-start;gap:10px;font-size:13px}.ww-rate-editor footer{display:flex;justify-content:flex-end;gap:12px}.ww-rates .ww-rate-add{background:#1945bd;color:white}
+
+/* WATTWISE COMPACT RATE EDITOR */
+dialog.ww-rate-editor[open] {
+  position: fixed !important; inset: 0 !important; margin: auto !important;
+  width: min(660px, calc(100vw - 32px)) !important; height: fit-content !important;
+  max-height: calc(100dvh - 32px) !important; padding: 0 !important;
+  overflow: auto !important; border: 1px solid #e2e8f0; border-radius: 18px;
+  background: #fff !important; color: #10234c; box-shadow: 0 24px 80px #0f172a40;
+}
+dialog.ww-rate-editor form { display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; background: white !important; border: 0 !important; box-shadow: none !important; }
+dialog.ww-rate-editor form > header, dialog.ww-rate-editor form > footer {
+  position: sticky !important; width: 100% !important; box-sizing: border-box !important;
+  margin: 0 !important; padding: 18px 24px !important; background: #fff !important;
+  color: #10234c !important; z-index: 2; height: auto !important; min-height: 0 !important;
+}
+dialog.ww-rate-editor form > header { top: 0; display: block !important; border-bottom: 1px solid #e2e8f0; }
+dialog.ww-rate-editor header h2 { margin: 0 0 5px !important; color: #10234c !important; font-size: 21px !important; line-height: 1.3; }
+dialog.ww-rate-editor header p { margin: 0 !important; color: #64748b !important; font-size: 13px !important; }
+dialog.ww-rate-editor .ww-rate-editor-fields { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 16px !important; padding: 20px 24px !important; margin: 0 !important; }
+dialog.ww-rate-editor .ww-rate-editor-fields > label { display: grid !important; grid-template-columns: minmax(0,1fr); gap: 6px !important; margin: 0 !important; padding: 0 !important; font-size: 13px !important; line-height: 1.4; color: #10234c; font-weight: 600; min-width: 0; }
+dialog.ww-rate-editor .ww-rate-editor-fields > :nth-child(n+3) { grid-column: 1 / -1; }
+dialog.ww-rate-editor .ww-rate-editor-fields input:not([type=checkbox]), dialog.ww-rate-editor textarea { width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 10px 12px !important; height: 42px !important; min-height: 0 !important; box-sizing: border-box; font-size: 14px !important; border: 1px solid #cbd5e1; border-radius: 9px; }
+dialog.ww-rate-editor textarea { height: 66px !important; resize: vertical; }
+dialog.ww-rate-editor .ww-rate-editor-fields > .ww-rate-confirm { display: flex !important; align-items: flex-start !important; justify-content: flex-start !important; gap: 10px !important; background: #f1f5f9; border-radius: 10px; padding: 12px !important; font-weight: 500; }
+dialog.ww-rate-editor .ww-rate-confirm input[type=checkbox] { appearance: auto !important; width: 17px !important; height: 17px !important; min-width: 17px !important; flex: 0 0 17px !important; margin: 2px 0 0 !important; padding: 0 !important; accent-color: #1945bd; }
+dialog.ww-rate-editor .ww-rate-editor-fields > p { margin: 0 !important; font-size: 12px !important; line-height: 1.5; }
+dialog.ww-rate-editor form > footer { bottom: 0; display: flex !important; justify-content: flex-end !important; align-items: center !important; gap: 10px !important; border-top: 1px solid #e2e8f0; }
+dialog.ww-rate-editor footer button { width: auto !important; min-height: 40px; margin: 0 !important; padding: 10px 16px !important; border-radius: 9px; font-size: 13px !important; }
+dialog.ww-rate-editor footer .ww-logs-view { background: white !important; border: 1px solid #cbd5e1; color: #334155 !important; }
+dialog.ww-rate-editor footer .ww-admin-refresh { background: #1945bd !important; color: white !important; }
+dialog.ww-rate-editor footer button:disabled { opacity: .5; cursor: not-allowed; }
+@media(max-width: 520px) { dialog.ww-rate-editor .ww-rate-editor-fields { grid-template-columns: 1fr; padding: 16px !important; } dialog.ww-rate-editor form > header, dialog.ww-rate-editor form > footer { padding: 14px 16px !important; } }

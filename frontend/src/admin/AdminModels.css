@@ -223,3 +223,7 @@ dialog.ww-model-dialog[open] {
     width: 100%;
   }
 }
+
+.ww-training-panel progress { display:block; width:100%; margin:12px 0; accent-color:#1945bd; }
+.ww-training-status { display:block; margin-top:5px; color:#64748b; }
+.ww-model-table { min-width:1050px; }

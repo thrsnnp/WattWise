@@ -44,6 +44,8 @@ app.add_middleware(
 
 from fastapi import Query
 from backend import forecast_engine as engine
+from backend.model_runtime import router as model_router
+app.include_router(model_router)
 
 
 @app.get("/")

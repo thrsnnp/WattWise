@@ -1,7 +1,12 @@
-﻿from pathlib import Path
+from pathlib import Path
 from datetime import date
 import json
 import sys
+import time
+from threading import Lock
+from contextvars import ContextVar
+from functools import wraps
+from backend import database_rates
 
 import joblib
 import numpy as np
@@ -82,20 +87,75 @@ REGISTRY = {
     for config in registry.providers()
 }
 
+# Keep the original training snapshot and artifacts unchanged.
+_snapshot = None
+_snapshot_time = 0.0
+_snapshot_lock = Lock()
+_request_registry = ContextVar("rate_registry", default=None)
+
+
+def _active_registry():
+    current = _request_registry.get()
+    return REGISTRY if current is None else current
+
+
+def _database_snapshot():
+    global _snapshot, _snapshot_time
+    if database_rates.source() == "csv":
+        return REGISTRY
+    with _snapshot_lock:
+        if _snapshot is not None and time.monotonic() - _snapshot_time < 30:
+            return _snapshot
+        try:
+            frames = database_rates.fetch_rates([e["config"] for e in REGISTRY.values()])
+            from backend import model_runtime
+            versions = {v["provider_id"]: v for v in model_runtime.active_models()}
+            fresh = {}
+            for pid, original in REGISTRY.items():
+                data = frames[pid]
+                old = original["data"]
+                changed = old is None or not old["rate"].astype(float).round(6).equals(data["rate"].round(6))
+                fresh[pid] = {**original, "data": data, "error": None,
+                              "evaluation_stale": changed, "rate_source": "supabase"}
+                if pid in versions:
+                    v = versions[pid]
+                    fresh[pid].update(persisted=v, method=v["selected_model"], artifact=v["model_parameters"], status="baseline" if v["model_parameters"] is None else "ml", evaluation_stale=model_runtime.training.fingerprint(data)!=v["dataset_fingerprint"])
+            _snapshot = fresh
+            _snapshot_time = time.monotonic()
+            return fresh
+        except Exception as error:
+            print("[WattWise] Database refresh failed:", type(error).__name__)
+            raise HTTPException(status_code=503, detail="Electricity rate database unavailable") from None
+
+
+def _with_rates(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if _request_registry.get() is not None:
+            return fn(*args, **kwargs)
+        token = _request_registry.set(_database_snapshot())
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _request_registry.reset(token)
+    return wrapped
+
+
 REGIONS = registry.regions()
 REGION_NAMES = {r["id"]: r["name"] for r in REGIONS}
 
 
+@_with_rates
 def get_provider(provider_id):
     provider_id = provider_id.upper()
 
-    if provider_id not in REGISTRY:
+    if provider_id not in _active_registry():
         raise HTTPException(
             status_code=404,
             detail="Unknown electricity provider"
         )
 
-    item = REGISTRY[provider_id]
+    item = _active_registry()[provider_id]
     if item["data"] is None:
         raise HTTPException(
             status_code=503,
@@ -104,9 +164,10 @@ def get_provider(provider_id):
     return item
 
 
+@_with_rates
 def list_providers():
     result = []
-    for provider_id, item in REGISTRY.items():
+    for provider_id, item in _active_registry().items():
         config = item["config"]
         row = {
             "id": provider_id,
@@ -123,6 +184,8 @@ def list_providers():
             "uses_ml": item["artifact"] is not None,
             "forecast_status": item["status"],
             "source_verified": False,
+            "rate_source": item.get("rate_source", "csv"),
+            "evaluation_stale": item.get("evaluation_stale", False),
         }
         if item["data"] is not None:
             quality = registry.quality_report(item["data"])
@@ -139,6 +202,7 @@ def list_providers():
     return result
 
 
+@_with_rates
 def list_regions():
     providers = list_providers()
     return [
@@ -150,6 +214,7 @@ def list_regions():
     ]
 
 
+@_with_rates
 def history(provider_id):
     item = get_provider(provider_id)
 
@@ -162,12 +227,18 @@ def history(provider_id):
     ]
 
 
+@_with_rates
 def latest(provider_id):
     item = get_provider(provider_id)
     rates = item["data"]["rate"].dropna()
     config = item["config"]
 
     last_date = rates.index[-1]
+    database = item.get("rate_source") == "supabase"
+    row = item["data"].loc[last_date]
+    verified = database and bool(row["source_verified"] == True)
+    reference = row["reference_consumption_kwh"] if database else config.get("reference_kwh")
+    url = row["source_url"] if database else config.get("source_url")
 
     return {
         "provider_id": provider_id.upper(),
@@ -177,21 +248,23 @@ def latest(provider_id):
         "date": last_date.strftime("%Y-%m"),
         "rate": float(rates.iloc[-1]),
         "unit": "PHP/kWh",
-        "reference_consumption_kwh": config.get("reference_kwh"),
-        "source_url": config.get("source_url"),
-        "source_verified": False,
+        "reference_consumption_kwh": None if pd.isna(reference) else int(reference),
+        "source_url": None if pd.isna(url) else url,
+        "source_verified": verified,
+        "rate_source": item.get("rate_source", "csv"),
         "is_current": False,
         "notice": (
-            "Latest recorded dataset observation, "
-            "not a verified current electricity rate."
+            "Latest recorded observation; source confirmed by an administrator, not independently verified." if verified else
+            "Latest recorded dataset observation, not a verified current electricity rate."
         )
     }
 
 
+@_with_rates
 def latest_all(region=None):
     """Latest recorded rate for every available provider (for comparison)."""
     rows = []
-    for provider_id, item in REGISTRY.items():
+    for provider_id, item in _active_registry().items():
         if item["data"] is None:
             continue
         if region and item["config"]["region"] != region.upper():
@@ -209,8 +282,12 @@ def latest_all(region=None):
     return rows
 
 
+@_with_rates
 def evaluation(provider_id):
     item = get_provider(provider_id)
+    if item.get("persisted"):
+        v = item["persisted"]
+        return {**v["metrics"], "trained_at":v["trained_at"], "model_version":v["version"], "evaluation_stale":item["evaluation_stale"], "rate_source":"supabase", "live_dataset_end":registry.quality_report(item["data"])["dataset_end"]}
     v1, v2 = item["v1"], item["v2"]
 
     if item["status"] == "insufficient":
@@ -247,6 +324,9 @@ def evaluation(provider_id):
 
     return {
         **v1,
+        "evaluation_stale": item.get("evaluation_stale", False),
+        "live_dataset_end": registry.quality_report(item["data"])["dataset_end"],
+        "rate_source": item.get("rate_source", "csv"),
         "provider_id": provider_id.upper(),
         "selected_model": item["method"],
         "uses_ml": item["artifact"] is not None,
@@ -263,6 +343,7 @@ def evaluation(provider_id):
     }
 
 
+@_with_rates
 def predict(provider_id, horizon=3):
 
     item = get_provider(provider_id)
@@ -277,7 +358,8 @@ def predict(provider_id, horizon=3):
     # (a gap in the published data), fall back to the baseline rather than fail.
     use_ml = item["artifact"] is not None
     fallback_reason = None
-    if use_ml and (len(rates) < 3 or not np.isfinite(rates[-3:]).all()):
+    needed = 6 if item.get("persisted") and item["method"] != ML_NAME else 3
+    if use_ml and (len(rates) < needed or not np.isfinite(rates[-needed:]).all()):
         use_ml = False
         fallback_reason = (
             "Recent months are missing from the dataset, so the previous "
@@ -307,15 +389,16 @@ def predict(provider_id, horizon=3):
 
             artifact = item["artifact"]
 
-            X = pd.DataFrame([values])[artifact["features"]]
+            if item.get("persisted"):
+                from backend.model_runtime import infer
+                values.update(lag_2=rates[-2], lag_3=rates[-3], rolling_6=float(np.mean(rates[-6:])))
+                raw = infer(artifact, values)
+                predicted = max(0, raw + (previous_rate if item["method"] == ML_NAME else 0))
+            else:
+                X = pd.DataFrame([values])[artifact["features"]]
 
-            predicted_change = float(
-                artifact["model"].predict(X)[0]
-            )
-
-            predicted = max(
-                0, previous_rate + predicted_change
-            )
+                predicted_change = float(artifact["model"].predict(X)[0])
+                predicted = max(0, previous_rate + predicted_change)
 
         else:
             predicted = previous_rate
@@ -336,7 +419,7 @@ def predict(provider_id, horizon=3):
         rates.append(predicted)
 
     metrics = evaluation(provider_id)
-    method = ML_NAME if use_ml else BASELINE
+    method = item["method"] if use_ml else BASELINE
     selected = metrics["results"].get(method, {})
     insufficient = item["status"] == "insufficient"
 
@@ -357,7 +440,12 @@ def predict(provider_id, horizon=3):
     elif fallback_reason:
         notice = fallback_reason + " " + notice
 
+    if item.get("evaluation_stale"):
+        notice += " Historical data changed after the original training snapshot; metrics describe the previous evaluation. Retraining is required."
+
     return {
+        "evaluation_stale": item.get("evaluation_stale", False),
+        "rate_source": item.get("rate_source", "csv"),
         "provider_id": provider_id.upper(),
         "utility": info["utility"],
         "model": method,

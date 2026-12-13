@@ -18,7 +18,10 @@ const PAGE_SIZE = 10;
 function actionLabel(action) {
   const labels = {
     USER_SUSPENDED: 'Account suspended',
-    USER_REACTIVATED: 'Account reactivated'
+    USER_REACTIVATED: 'Account reactivated',
+    RATE_ADDED: 'Rate added',
+    RATE_UPDATED: 'Rate updated',
+    MODEL_RETRAINED: 'Model retrained'
   };
 
   return labels[action] ||
@@ -42,6 +45,8 @@ function formatDate(value) {
 }
 
 function targetName(log) {
+  if (log.action === 'MODEL_RETRAINED') return `${log.details?.provider_id} · v${log.details?.model_version}`;
+  if (log.details?.provider_id) return `${log.details.provider_id} · ${log.details.rate_month || ""}`;
   return log.details?.target_name ||
     log.target_name ||
     (log.target_user_id ? 'Unnamed user' : 'Not applicable');
@@ -271,7 +276,7 @@ export default function AdminActivityLogs() {
                   <tr>
                     <th>Action</th>
                     <th>Administrator</th>
-                    <th>Target account</th>
+                    <th>Target</th>
                     <th>Date and time</th>
                     <th>Details</th>
                   </tr>
@@ -404,8 +409,8 @@ export default function AdminActivityLogs() {
                 {[
                   ['Action', actionLabel(selected.action)],
                   ['Administrator', selected.admin_name],
-                  ['Target account', targetName(selected)],
-                  ['New status', selected.details?.new_status],
+                  ['Target', targetName(selected)],
+                  ...(selected.action === 'MODEL_RETRAINED' ? [['Model version', selected.details.model_version], ['Selected model', selected.details.selected_model], ['Baseline MAE', selected.details.baseline_mae], ['Selected MAE', selected.details.selected_mae], ['Dataset end', selected.details.dataset_end], ['Improvement (%)', selected.details.improvement_percent]] : selected.details?.provider_id ? [['Previous rate', selected.details.old_rate], ['New rate', selected.details.new_rate], ['Source URL', selected.details.source_url], ['Remarks', selected.details.remarks]] : [['New status', selected.details?.new_status]]),
                   ['Date and time', formatDate(selected.created_at)],
                   ['Record ID', selected.id]
                 ].map(([label, value]) => (

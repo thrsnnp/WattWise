@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
+import RateEditor from './RateEditor';
 import {
   ResponsiveContainer,
   LineChart,
@@ -60,6 +62,8 @@ export default function AdminRates() {
   const [error, setError] = useState('');
   const [providerError, setProviderError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [editor, setEditor] = useState(null);
+  const [saved, setSaved] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,30 +115,16 @@ export default function AdminRates() {
     setStatus('all');
     setPage(1);
 
-    const query =
-      '?provider_id=' + encodeURIComponent(provider);
-
-    Promise.all([
-      getJSON(
-        '/api/rates/history' + query,
-        controller.signal
-      ),
-      getJSON(
-        '/api/rates/latest' + query,
-        controller.signal
-      )
-    ])
-      .then(([history, latest]) => {
+    supabase.from('electricity_rates')
+      .select('provider_id,rate_month,rate,reference_consumption_kwh,source_url,source_verified')
+      .eq('provider_id', provider).order('rate_month').abortSignal(controller.signal)
+      .then(({data: rows, error}) => {
         if (controller.signal.aborted) return;
-
-        setData({
-          provider,
-          history: [...history].sort(
-            (a, b) => a.date.localeCompare(b.date)
-          ),
-          latest
-        });
-
+        if (error) throw error;
+        const history = rows.map(r => ({...r, date:r.rate_month.slice(0,7), rate:r.rate == null ? null : Number(r.rate)}));
+        const last = history.filter(r => r.rate !== null).at(-1);
+        if (!last) throw new Error('No recorded rates');
+        setData({provider, history, latest:{...last, utility:providers.find(p=>p.id===provider)?.name || provider}});
         setLoading(false);
       })
       .catch(err => {
@@ -218,7 +208,7 @@ export default function AdminRates() {
         r.rate ?? '',
         'PHP/kWh',
         r.rate === null ? 'Missing' : 'Recorded',
-        current.latest.source_verified === true
+        r.source_verified === true
       ].join(','))
     ];
 
@@ -272,8 +262,7 @@ export default function AdminRates() {
     <div className="ww-logs ww-rates">
 
       <p>
-        Monitor historical electricity rates,
-        dataset coverage and missing observations.
+        Manage published residential electricity rates and historical observations.
       </p>
 
       <section className="ww-admin-panel ww-rate-controls">
@@ -301,9 +290,12 @@ export default function AdminRates() {
           <RefreshCw size={17} />
           Refresh
         </button>
+        <button className="ww-admin-refresh ww-rate-add" disabled={!provider || loading || !current} onClick={()=>{setSaved('');setEditor({mode:'add',provider});}}>+ Add Monthly Rate</button>
 
       </section>
 
+      {saved && <p role="status" className="ww-rate-notice">{saved}</p>}
+      {editor && <RateEditor key={editor.provider + (editor.row?.date || 'add')} editor={editor} onClose={()=>setEditor(null)} onSaved={()=>{setEditor(null);setSaved('Rate saved. Forecast inputs refresh on the next request after the backend cache expires. Model retraining is separate.');setRetry(v=>v+1);}} />}
       {providerError && (
         <p role="alert" className="ww-admin-error">
           {providerError}
@@ -323,8 +315,7 @@ export default function AdminRates() {
       {current && !loading && (
         <>
           <div className="ww-rate-notice">
-            Historical dataset observations only.
-            These are not verified current electricity tariffs.
+            Historical observations and administrator-confirmed publications. Check the source and billing month before using a rate.
 
             {selected?.dataset_note && (
               <p>{selected.dataset_note}</p>
@@ -350,7 +341,7 @@ export default function AdminRates() {
               ['Recorded rates', valid.length],
               ['Missing rates', missing],
               [
-                'Source verification',
+                'Latest rate verification',
                 current.latest.source_verified
                   ? 'Verified' : 'Pending'
               ]
@@ -506,6 +497,8 @@ export default function AdminRates() {
                     <th>Provider</th>
                     <th>Rate (PHP/kWh)</th>
                     <th>Status</th>
+                    <th>Verification</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
 
@@ -532,12 +525,14 @@ export default function AdminRates() {
                             : 'Recorded'}
                         </span>
                       </td>
+                      <td>{r.source_verified ? 'Confirmed' : 'Pending'}</td>
+                      <td><button className="ww-logs-view" onClick={()=>{setSaved('');setEditor({mode:'edit',provider,row:r});}}>{r.rate === null ? 'Fill rate' : 'Edit'}</button></td>
                     </tr>
                   ))}
 
                   {!visible.length && (
                     <tr>
-                      <td colSpan={4}>
+                      <td colSpan={6}>
                         <div className="ww-logs-empty">
                           No matching rate records.
                         </div>
@@ -633,7 +628,7 @@ export default function AdminRates() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View registered dataset source
+                View monthly publication source
               </a>
             )}
 
