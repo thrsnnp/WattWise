@@ -1,34 +1,306 @@
-import React,{useEffect,useState} from 'react';
-import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip,PieChart,Pie,Cell} from 'recharts';
-import {supabase} from './lib/supabase';
-const money=n=>Number(n).toLocaleString('en-PH',{style:'currency',currency:'PHP'});
-const colors=['#103BB8','#246BFD','#FFD84D','#91B9F9','#64748b'];
-export default function PersonalOverview({session,profile,go,forecast}){
- const [data,setData]=useState(null),[error,setError]=useState('');
- const uid=session.user.id, now=new Date(),month=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
- useEffect(()=>{let active=true;Promise.all([supabase.from('electricity_bills').select('*').eq('user_id',uid).eq('provider_id',profile.provider_id).order('billing_date',{ascending:false}),supabase.from('appliances').select('*').eq('user_id',uid),supabase.from('energy_budgets').select('target_amount').eq('user_id',uid).eq('budget_month',month).order('created_at',{ascending:false}).limit(1)]).then(rows=>{if(!active)return;const bad=rows.find(r=>r.error);if(bad)setError(bad.error.message);else setData({bills:rows[0].data,appliances:rows[1].data,budget:rows[2].data[0]?.target_amount??null})}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[uid,profile.provider_id,month]);
- if(error)return <p className="notice" role="alert">Could not load dashboard: {error}</p>;
- if(!data)return <p className="panel">Loading your energy records…</p>;
- const {bills,appliances,budget}=data,b=bills[0],rate=b&&b.consumption_kwh>0?Number(b.effective_rate??b.bill_amount/b.consumption_kwh):null;
- const usage=appliances.map(a=>({name:a.name,kwh:+a.wattage*+a.quantity*+a.hours_per_day*+a.days_per_month/1000,essential:a.is_essential!==false})),total=usage.reduce((s,a)=>s+a.kwh,0),gap=b&&budget!==null?Number(b.bill_amount)-Number(budget):null;
- return <div className="personal-overview"><section className="overview-welcome"><small>YOUR PERSONAL ENERGY DASHBOARD</small><h2>Welcome back{profile.full_name?`, ${profile.full_name}`:''}!</h2><p>{profile.provider_id} · Residential energy insights</p></section><div className="overview-metrics">{[['Latest electricity bill',b?money(b.bill_amount):'—',b?.billing_date||'No saved bill'],['Latest consumption',b?`${b.consumption_kwh} kWh`:'—','From your latest bill'],['Effective bill rate',rate!==null?money(rate)+'/kWh':'—','Not a published utility rate'],['Monthly budget',budget!==null?money(budget):'—',month.slice(0,7)]].map(([label,value,sub])=><article className="tile" key={label}><small>{label}</small><h2>{value}</h2><p>{sub}</p></article>)}</div>
- <article className="panel"><h2>Budget outlook</h2>{gap===null?<p>Add a bill and monthly target to compare costs.</p>:<><p><strong>{money(Math.abs(gap))} {gap>0?'above':gap<0?'below':'difference from'} target</strong></p><div className={`ww-budget-status ${gap>0?'over':budget>0&&b.bill_amount/budget>=0.8?'near':'under'}`}>
-  <div className="ww-budget-caption">
-    <span>{gap>0?'Above target':gap===0?'Target reached':budget>0&&b.bill_amount/budget>=0.8?'Approaching target':'Within target'}</span>
-    <strong>{budget>0?(100*b.bill_amount/budget).toFixed(1)+'%':'No positive target'}</strong>
-  </div>
-  <div className="ww-budget-track"
-    role="progressbar"
-    aria-label="Budget utilization"
-    aria-valuemin={0}
-    aria-valuemax={100}
-    aria-valuenow={budget>0?Math.min(100,100*b.bill_amount/budget):0}>
-    <div className="ww-budget-fill"
-      style={{width:(budget>0?Math.min(100,100*b.bill_amount/budget):0)+'%'}}/>
-  </div>
-</div><p>Latest bill compared with this month's target; not actual current-month spending.</p></>}<button className="primary" onClick={()=>go('Budget')}>Plan my budget</button></article>
- <article className="panel"><h2>Electricity consumption history</h2>{!bills.length?<p>No saved bills for this provider yet.</p>:<ResponsiveContainer width="100%" height={240}><LineChart data={[...bills].reverse().map(x=>({date:x.billing_date,kWh:+x.consumption_kwh}))}><XAxis dataKey="date" tick={{fontSize:11}}/><YAxis/><Tooltip/><Line dataKey="kWh" stroke="#246BFD" strokeWidth={3} dot/></LineChart></ResponsiveContainer>}{bills.length===1&&<p>One recorded bill. Add more bills to see a trend.</p>}</article>
- <article className="panel"><h2>Appliance energy breakdown</h2><p>{total.toFixed(2)} kWh/month estimated from saved appliances.</p>{total>0&&<ResponsiveContainer width="100%" height={220}><PieChart><Pie data={usage.filter(a=>a.kwh>0)} dataKey="kwh" nameKey="name" innerRadius={50} outerRadius={85}>{usage.filter(a=>a.kwh>0).map((a,i)=><Cell key={i} fill={colors[i%colors.length]}/>)}</Pie><Tooltip formatter={v=>`${Number(v).toFixed(2)} kWh`}/></PieChart></ResponsiveContainer>}{usage.map((a,i)=><div className="result" key={i}>{a.name} · {a.essential?'Essential':'Flexible'}<strong>{a.kwh.toFixed(2)} kWh</strong></div>)}{!usage.length&&<p>No appliances saved yet.</p>}</article>
- <article className="panel"><h2>Personalized energy insight</h2>{gap>0&&rate>0?<p>To reach your target at the latest effective rate, reduce approximately {(gap/rate).toFixed(2)} kWh. Use Budget to set acceptable reductions for flexible appliances; essential appliances are protected.</p>:<p>{gap!==null?'Your latest bill is within your target.':'Add a bill and budget to receive a personalized target.'}</p>}</article>
- <article className="panel"><h2>AI electricity rate forecast</h2>{(()=>{const f=forecast&&forecast.provider_id===profile.provider_id?forecast:null;if(!f)return <p>Loading the forecast for {profile.provider_id.replace('_',' ')}…</p>;const next=f.forecasts[0],label=d=>new Date(d+'-01T00:00:00').toLocaleDateString('en-PH',{month:'long',year:'numeric'});return <><p><strong>{money(next.predicted_rate)}/kWh</strong> estimated for {label(next.date)} ({f.utility}).</p><p>{f.forecast_status==='insufficient'?'Not enough rate history to evaluate a model for your provider, so this repeats the latest recorded rate.':f.uses_ml?'Machine-learning estimate of the monthly rate change.':'Statistical baseline: the latest recorded rate carried forward, because it was more accurate than the ML model for your provider.'} Based on data through {label(f.dataset_end)}. Experimental, not a current published rate.</p></>})()}<button onClick={()=>go('Forecast')}>View rates and forecast</button></article><div className="overview-metrics">{['Scan bill','Budget','Appliances','Simulator'].map(p=><button className="tile" key={p} onClick={()=>go(p)}>{p} →</button>)}</div></div>
+import { useEffect, useState } from 'react';
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid
+} from 'recharts';
+import {
+  ReceiptText, PlugZap, Gauge, ArrowUp, ArrowDown, Check, ScanLine, Wallet, Plug
+} from 'lucide-react';
+import { supabase } from './lib/supabase';
+import { money, pesos, kwh, monthLabel, dateLabel, currentMonth, billRate } from './lib/format';
+import { budgetLevel } from './lib/budgetStatus';
+import { savedMonthlyKwh } from './lib/applianceMath';
+import { SUPPORTED_PROVIDERS } from './lib/providers';
+import { tick, axisLine, grid, hoverFill, shortMonth } from './lib/dashboardCharts';
+import { Card, StatusPill, BillMeter, ChartTip, DataTable } from './lib/UserUI';
+
+const TOP_APPLIANCES = 5;
+
+function Change({ now, before, format }) {
+  const diff = now - before;
+  if (Math.abs(diff) < 0.005) return <p className="wwu-change">Same as your previous bill</p>;
+  const Icon = diff > 0 ? ArrowUp : ArrowDown;
+  return (
+    <p className={`wwu-change ${diff > 0 ? 'up' : 'down'}`}>
+      <Icon size={15} aria-hidden="true"/>
+      {format(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than your previous bill
+    </p>
+  );
+}
+
+// Shown until the three things the dashboard needs are in place.
+function GettingStarted({ bills, budget, appliances, go }) {
+  const steps = [
+    [ScanLine, 'Add your latest bill', 'Scan it or type it in.', bills.length > 0, 'Scan bill'],
+    [Wallet, 'Set a monthly budget', 'See whether your bill stays within it.', budget !== null, 'Budget'],
+    [Plug, 'List your appliances', 'Find out what uses the most electricity.', appliances.length > 0, 'Appliances']
+  ];
+  const left = steps.filter(s => !s[3]).length;
+  if (!left) return null;
+  return (
+    <Card title="Finish setting up" note={`${left} ${left === 1 ? 'step' : 'steps'} left to get the full picture.`}>
+      <ul className="wwu-steps">
+        {steps.map(([Icon, title, text, done, page]) => (
+          <li key={page} className={done ? 'done' : ''}>
+            <span className="wwu-step-icon">{done ? <Check size={18}/> : <Icon size={18}/>}</span>
+            <div><strong>{title}</strong><p>{done ? 'Done' : text}</p></div>
+            {!done && (
+              <button type="button" className="wwu-btn" aria-label={title} onClick={() => go(page)}>Start</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function BudgetVerdict({ bill, budget, rate, go }) {
+  const amount = Number(bill.bill_amount);
+  const gap = amount - budget;
+  const level = budgetLevel(amount, budget);
+  return (
+    <div className="wwu-hero-budget">
+      <div className="wwu-row">
+        <strong>{gap > 0 ? `${money(gap)} over` : gap < 0 ? `${money(-gap)} to spare` : 'Right on budget'}</strong>
+        <StatusPill level={level}/>
+      </div>
+      <BillMeter
+        amount={amount} target={budget} level={level}
+        label="Latest bill against this month's budget"
+      />
+      <p>
+        {gap > 0 && rate
+          ? `Using about ${kwh(gap / rate)} less in a month would bring this bill within budget.`
+          : `Your latest bill compared with your ${monthLabel(currentMonth())} budget.`}
+      </p>
+      <button type="button" className="wwu-btn" onClick={() => go('Budget')}>
+        {gap > 0 ? 'Find ways to save' : 'Review my budget'}
+      </button>
+    </div>
+  );
+}
+
+function History({ bills, go }) {
+  const [unit, setUnit] = useState('kWh');
+  const rows = bills.slice(0, 12).reverse().map(b => ({
+    date: b.billing_date,
+    kWh: Number(b.consumption_kwh),
+    cost: Number(b.bill_amount)
+  }));
+  const average = rows.reduce((s, r) => s + r[unit], 0) / (rows.length || 1);
+  const show = v => (unit === 'kWh' ? kwh(v) : money(v));
+
+  return (
+    <Card
+      title="Your bills over time"
+      note={rows.length > 1 ? `Average: ${show(average)} per bill` : undefined}
+      action={rows.length > 1 && (
+        <div className="wwu-segment" role="group" aria-label="Show bills by">
+          {[['kWh', 'Usage'], ['cost', 'Cost']].map(([id, text]) => (
+            <button key={id} type="button" aria-pressed={unit === id} onClick={() => setUnit(id)}>{text}</button>
+          ))}
+        </div>
+      )}
+    >
+      {rows.length < 2 ? (
+        <div className="wwu-empty">
+          <ReceiptText size={26}/>
+          <p>You have one bill so far. Add another to see how your usage changes.</p>
+          <button type="button" className="wwu-btn" onClick={() => go('Scan bill')}>Add a bill</button>
+        </div>
+      ) : (
+        <>
+          <div className="wwu-chart">
+            <ResponsiveContainer width="100%" height={270}>
+              <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke={grid}/>
+                <XAxis
+                  dataKey="date" tickLine={false} axisLine={axisLine} tick={tick}
+                  minTickGap={8} tickFormatter={shortMonth}
+                />
+                <YAxis
+                  width={unit === 'kWh' ? 44 : 62} tickLine={false} axisLine={false} tick={tick}
+                  tickFormatter={v => (unit === 'kWh' ? v : pesos(v))}
+                />
+                <Tooltip
+                  cursor={{ fill: hoverFill }}
+                  content={<ChartTip render={r => (
+                    <><strong>{show(r[unit])}</strong><span>Bill of {dateLabel(r.date)}</span></>
+                  )}/>}
+                />
+                <Bar dataKey={unit} fill="#246BFD" radius={[4, 4, 0, 0]} maxBarSize={34}/>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <DataTable
+            columns={['Bill date', 'Usage', 'Cost']}
+            rows={[...rows].reverse().map(r => [dateLabel(r.date), kwh(r.kWh), money(r.cost)])}
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+
+function ApplianceUse({ appliances, go }) {
+  const usage = appliances
+    .map(a => ({ key: a.id, name: a.name, quantity: Number(a.quantity), kwh: savedMonthlyKwh(a) }))
+    .sort((a, b) => b.kwh - a.kwh);
+  const total = usage.reduce((s, a) => s + a.kwh, 0);
+  const rows = usage.slice(0, TOP_APPLIANCES);
+  const rest = usage.slice(TOP_APPLIANCES);
+  if (rest.length) {
+    rows.push({
+      key: 'rest', name: `${rest.length} other ${rest.length === 1 ? 'appliance' : 'appliances'}`,
+      quantity: 1, kwh: rest.reduce((s, a) => s + a.kwh, 0)
+    });
+  }
+  // Bars show each appliance's share of the total.
+  const share = r => (total ? 100 * r.kwh / total : 0);
+  return (
+    <Card
+      title="What uses the most"
+      note={`About ${kwh(total)} a month from your saved appliances`}
+      action={<button type="button" className="wwu-link" onClick={() => go('Appliances')}>Manage</button>}
+    >
+      <ul className="wwu-bars">
+        {rows.map(r => (
+          <li key={r.key}>
+            <div className="wwu-row">
+              <span>{r.name}{r.quantity > 1 && ` ×${r.quantity}`}</span>
+              <span><strong>{kwh(r.kwh)}</strong> {Math.round(share(r))}%</span>
+            </div>
+            <div className="wwu-bar" aria-hidden="true">
+              <i style={{ width: `${share(r)}%` }} className={r.key === 'rest' ? 'rest' : ''}/>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function RateOutlook({ forecast, providerId, go }) {
+  const f = forecast && forecast.provider_id === providerId ? forecast : null;
+  const next = f?.forecasts?.[0];
+  const basis = !f ? '' : f.forecast_status === 'insufficient'
+    ? 'There isn’t enough rate history for your provider to test a model, so this repeats its latest recorded rate.'
+    : f.uses_ml
+      ? 'This is a machine-learning estimate of the monthly rate change.'
+      : 'This repeats the latest recorded rate, which has been more accurate than the machine-learning model for your provider.';
+  return (
+    <Card
+      title="Rate outlook"
+      action={<button type="button" className="wwu-link" onClick={() => go('Forecast')}>See forecast</button>}
+    >
+      {!next ? <p className="wwu-note">Loading the forecast for your provider…</p> : (
+        <>
+          <dl className="wwu-pair">
+            <div><dt>{monthLabel(f.dataset_end)}, recorded</dt><dd>{money(f.latest_rate)}</dd></div>
+            <div><dt>{monthLabel(next.date)}, estimated</dt><dd>{money(next.predicted_rate)}</dd></div>
+          </dl>
+          <p className="wwu-note">Price per kWh. {basis} Experimental, not an official rate.</p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+export default function PersonalOverview({ session, profile, go, forecast }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const uid = session.user.id;
+  const month = currentMonth();
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      supabase.from('electricity_bills').select('*').eq('user_id', uid)
+        .eq('provider_id', profile.provider_id).order('billing_date', { ascending: false }),
+      supabase.from('appliances').select('*').eq('user_id', uid),
+      supabase.from('energy_budgets').select('target_amount').eq('user_id', uid)
+        .eq('budget_month', month).order('created_at', { ascending: false }).limit(1)
+    ]).then(rows => {
+      if (!active) return;
+      const bad = rows.find(r => r.error);
+      if (bad) throw bad.error;
+      const target = Number(rows[2].data[0]?.target_amount);
+      setData({
+        bills: rows[0].data,
+        appliances: rows[1].data,
+        budget: target > 0 ? target : null
+      });
+    }).catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [uid, profile.provider_id, month]);
+
+  if (error) return <p className="notice" role="alert">Could not load your dashboard: {error}</p>;
+  if (!data) return <p className="wwu-loading" role="status">Loading your energy records…</p>;
+
+  const { bills, appliances, budget } = data;
+  const [bill, previous] = bills;
+  const rate = billRate(bill);
+  const previousRate = billRate(previous);
+  const firstName = profile.full_name?.trim().split(/\s+/)[0];
+  const compared = bill && budget !== null;
+  const recent = bills.slice(0, 12);
+  const averageBill = recent.reduce((s, b) => s + Number(b.bill_amount), 0) / (recent.length || 1);
+
+  return (
+    <div className="wwu">
+      <section className={`wwu-hero ${compared ? 'split' : ''}`}>
+        <div>
+          <h2>{firstName ? `Hello, ${firstName}` : 'Hello'}</h2>
+          {bill ? (
+            <>
+              <p className="wwu-hero-amount">{money(bill.bill_amount)}</p>
+              <p className="wwu-hero-text">
+                Your latest {SUPPORTED_PROVIDERS[profile.provider_id] || profile.provider_id} bill,{' '}
+                dated {dateLabel(bill.billing_date)}
+              </p>
+              {previous && <Change now={+bill.bill_amount} before={+previous.bill_amount} format={money}/>}
+            </>
+          ) : (
+            <p className="wwu-hero-text">
+              Add your {SUPPORTED_PROVIDERS[profile.provider_id] || profile.provider_id} bill to see your
+              costs, usage and budget here.
+            </p>
+          )}
+        </div>
+        {compared && <BudgetVerdict bill={bill} budget={budget} rate={rate} go={go}/>}
+      </section>
+
+      <GettingStarted bills={bills} budget={budget} appliances={appliances} go={go}/>
+
+      {bill && (
+        <section className="wwu-stats" aria-label="Latest bill details">
+          <div>
+            <span><PlugZap size={18} aria-hidden="true"/> Electricity used</span>
+            <strong>{kwh(bill.consumption_kwh)}</strong>
+            {previous && <Change now={+bill.consumption_kwh} before={+previous.consumption_kwh} format={kwh}/>}
+          </div>
+          <div>
+            <span><ReceiptText size={18} aria-hidden="true"/> Your average bill</span>
+            <strong>{money(averageBill)}</strong>
+            <p className="wwu-change">
+              {recent.length > 1 ? `Across your last ${recent.length} bills` : 'From the one bill you’ve saved'}
+            </p>
+          </div>
+          <div>
+            <span><Gauge size={18} aria-hidden="true"/> You paid per kWh</span>
+            <strong>{rate ? money(rate) : '—'}</strong>
+            {rate && previousRate && <Change now={rate} before={previousRate} format={money}/>}
+          </div>
+        </section>
+      )}
+
+      {/* Missing parts are already offered under "Finish setting up". */}
+      <div className={appliances.length ? 'wwu-grid' : 'wwu-stack'}>
+        <div className="wwu-stack">
+          {bill && <History bills={bills} go={go}/>}
+          <RateOutlook forecast={forecast} providerId={profile.provider_id} go={go}/>
+        </div>
+        {appliances.length > 0 && <ApplianceUse appliances={appliances} go={go}/>}
+      </div>
+    </div>
+  );
 }

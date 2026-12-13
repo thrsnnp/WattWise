@@ -4,22 +4,40 @@ import './AccountAccess.css';
 import ForecastPage from './ForecastPage';
 import LandingPage from './LandingPage';
 import React,{useState,useEffect} from 'react';
-import {Zap,ArrowUpRight,LayoutDashboard,ScanLine,Wallet,Plug,ChartNoAxesCombined,Menu,ArrowRight} from 'lucide-react';
+import {Zap,ArrowUpRight,LayoutDashboard,ScanLine,Wallet,Plug,ChartNoAxesCombined,Leaf,Menu,ArrowRight} from 'lucide-react';
 
 import BillScanner from './BillScanner';
 import PersonalOverview from './PersonalOverview';
 import Simulator from './Simulator';
 import EnergyPlanner from './EnergyPlanner';
+import BudgetPlanner from './BudgetPlanner';
+import SaveElectricity from './SaveElectricity';
 import ApplianceCalculator from './ApplianceCalculator';
 import './App.css';
 import './InterfacePolish.css';
+import './Sidebars.css';
 import Auth,{Onboarding} from './Auth';
 import {supabase} from './lib/supabase';
+import {useProviders} from './lib/providers';
 const money=n=>Number(n).toLocaleString('en-PH',{style:'currency',currency:'PHP'});
-const tabs=['Overview','Forecast','Scan bill','Budget','Appliances','Simulator'];
-const icons=[LayoutDashboard,ChartNoAxesCombined,ScanLine,Wallet,Plug,Zap];
+const tabs=['Overview','Forecast','Scan bill','Budget','Appliances','Simulator','How to Save Electricity'];
+// Shorter labels for the phone menu bar.
+const shortTabs={'Scan bill':'Scan','How to Save Electricity':'Save'};
+const subtitles={
+  Overview:'Your latest bill, usage and budget at a glance.',
+  Forecast:'Past electricity rates and where they may go next.',
+  'Scan bill':'Add a bill by photo, PDF or by hand.',
+  Budget:'Set a monthly budget and see how to stay within it.',
+  Appliances:'List what you own and see what each one costs to run.',
+  Simulator:'See how a change at home would affect your bill.',
+  'How to Save Electricity':'Simple ways to use less and lower your monthly bill.'
+};
+const icons=[LayoutDashboard,ChartNoAxesCombined,ScanLine,Wallet,Plug,Zap,Leaf];
 export default function App(){const [page,P]=useState('Home'),[forecast,F]=useState(null),[error,E]=useState(''),[rate,R]=useState(''),[kwh,K]=useState(''),[budget,B]=useState(''),[result,S]=useState(null),[name,N]=useState('Fan'),[watts,W]=useState(60),[hours,J]=useState(8),[reduction,D]=useState(10),[items,I]=useState([]),[inventoryVersion,setInventoryVersion]=useState(0);const [session,setSession]=useState(null),[ready,setReady]=useState(false),[profile,setProfile]=useState(null),[profileReady,setProfileReady]=useState(false),[profileError,setProfileError]=useState('');
 const [accountStatus,setAccountStatus]=useState(null);
+const {providers:catalog}=useProviders();
+// A provider outside Central Visayas (saved before the scope change) has no rates here.
+const outOfScope=Boolean(profile?.provider_id)&&catalog.length>0&&!catalog.some(p=>p.id===profile.provider_id);
 const [suspendedLogin,setSuspendedLogin]=useState(false);useEffect(()=>{let active=true;const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{if(active){setSession(next);setReady(true)}});return()=>{active=false;subscription.unsubscribe()}},[]);useEffect(() => {
   let active = true;
 
@@ -195,4 +213,4 @@ if (!session && suspendedLogin) {
 if (ready && session && profileReady && !profileError && profile?.role === 'admin') return <AdminDashboard profile={profile} onLogout={logout} onProfileUpdate={setProfile}/>; const privatePage=!['Home','Forecast'].includes(page);const needsAuth=privatePage&&!session;return <><header><button className="brand" onClick={()=>go('Home')}><Zap fill="#ffd84d"/> WattWise<span>.</span></button><nav><button onClick={()=>go('Home')}>Home</button><button onClick={()=>go('Forecast')}>Rates</button>{session&&<button onClick={logout}>Sign out</button>}<button className="yellow" onClick={()=>go('Overview')}>{session?'Open dashboard':'Sign in / Get started'} <ArrowUpRight size={16}/></button></nav></header>{privatePage&&!ready?<p className="panel">Checking session…</p>:needsAuth?<Auth
       onBack={()=>go('Home')}
       onSuspended={()=>setSuspendedLogin(true)}
-    />:privatePage&&!profileReady?<p className="panel">Loading profile…</p>:privatePage&&profileError?<section className="panel"><p>{profileError}</p><button onClick={logout}>Sign out</button></section>:privatePage&&!profile?.provider_id?<Onboarding session={session} onDone={setProfile} onLogout={logout}/>:page==='Home'?<LandingPage go={go} session={session}/>:<div className="workspace"><aside>{tabs.map((t,i)=>{let Icon=icons[i];return <button key={t} className={page===t?'active':''} onClick={()=>go(t)}><Icon size={19}/>{t}</button>})}</aside><main><small>WATTWISE / {page.toUpperCase()}</small><h1>{page}</h1><p className="muted">Your electricity insights, all in one place.</p>{error&&<p className="notice">{error}</p>}{page==='Overview'&&<PersonalOverview key={session.user.id} session={session} profile={profile} go={go} forecast={forecast}/>}{page==='Forecast'&&<ForecastPage profile={profile}/>}{page==='Scan bill'&&<BillScanner key={session.user.id} session={session} profile={profile} onBudget={b=>{K(String(b.consumption_kwh));R(String(b.effective_rate));go('Budget')}}/>}{page==='Appliances'&&<ApplianceCalculator key={session.user.id} session={session} profile={profile} onSaved={()=>setInventoryVersion(v=>v+1)}/>}{['Budget','Appliances'].includes(page)&&<EnergyPlanner key={session.user.id+page+inventoryVersion} session={session} page={page} rate={rate} setRate={R} kwh={kwh} setKwh={K} budget={budget} setBudget={B}/>}{page==='Simulator'&&<Simulator key={session.user.id} session={session} profile={profile} rate={rate} kwh={kwh}/>}{result&&<article className="panel"><h2>Results</h2>{Object.entries(result).map(([k,v])=><div className="result" key={k}><span>{k.replaceAll('_',' ')}</span><strong>{typeof v==='boolean'?(v?'Yes':'No'):String(v)}</strong></div>)}</article>}{page==='Appliances'&&items.length>0&&<article className="panel"><h2>Appliance list (session only)</h2>{items.map((a,i)=><div className="result" key={i}>{a.name} · {a.monthly_kwh} kWh · {money(a.monthly_cost)} <button onClick={()=>I(items.filter((_,j)=>j!==i))}>Remove</button></div>)}</article>}</main></div>}<footer>WattWise • Academic prototype • Not affiliated with any electricity provider</footer></>}
+    />:privatePage&&!profileReady?<p className="panel">Loading profile…</p>:privatePage&&profileError?<section className="panel"><p>{profileError}</p><button onClick={logout}>Sign out</button></section>:privatePage&&(!profile?.provider_id||outOfScope)?<Onboarding outOfScope={outOfScope} session={session} onDone={setProfile} onLogout={logout}/>:page==='Home'?<LandingPage go={go} session={session}/>:<div className="workspace"><aside>{tabs.map((t,i)=>{let Icon=icons[i];return <button key={t} className={page===t?'active':''} aria-current={page===t?'page':undefined} onClick={()=>go(t)}><Icon size={19}/>{shortTabs[t]?<><span className="nav-full">{t}</span><span className="nav-short" aria-hidden="true">{shortTabs[t]}</span></>:t}</button>})}</aside><main><h1>{page}</h1><p className="muted">{subtitles[page]}</p>{error&&<p className="notice">{error}</p>}{page==='Overview'&&<PersonalOverview key={session.user.id} session={session} profile={profile} go={go} forecast={forecast}/>}{page==='Forecast'&&<ForecastPage profile={profile}/>}{page==='Scan bill'&&<BillScanner key={session.user.id} session={session} profile={profile} onBudget={b=>{K(String(b.consumption_kwh));R(String(b.effective_rate));go('Budget')}}/>}{page==='Appliances'&&<ApplianceCalculator key={session.user.id} session={session} profile={profile} onSaved={()=>setInventoryVersion(v=>v+1)}/>}{page==='Appliances'&&<EnergyPlanner key={session.user.id+inventoryVersion} session={session}/>}{page==='Budget'&&<BudgetPlanner key={session.user.id} session={session} profile={profile} go={go} rate={rate} setRate={R} kwh={kwh} setKwh={K} budget={budget} setBudget={B}/>}{page==='Simulator'&&<Simulator key={session.user.id} session={session} profile={profile} go={go} rate={rate} kwh={kwh}/>}{page==='How to Save Electricity'&&<SaveElectricity key={session.user.id} session={session} profile={profile} go={go}/>}{result&&<article className="panel"><h2>Results</h2>{Object.entries(result).map(([k,v])=><div className="result" key={k}><span>{k.replaceAll('_',' ')}</span><strong>{typeof v==='boolean'?(v?'Yes':'No'):String(v)}</strong></div>)}</article>}{page==='Appliances'&&items.length>0&&<article className="panel"><h2>Appliance list (session only)</h2>{items.map((a,i)=><div className="result" key={i}>{a.name} · {a.monthly_kwh} kWh · {money(a.monthly_cost)} <button onClick={()=>I(items.filter((_,j)=>j!==i))}>Remove</button></div>)}</article>}</main></div>}<footer>WattWise • Academic prototype • Not affiliated with any electricity provider</footer></>}

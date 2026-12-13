@@ -5,6 +5,23 @@ import { useEffect, useState } from 'react';
 
 let cache = null;
 
+// The utilities WattWise covers: Central Visayas (Region VII) only. Used when
+// the backend list can't be loaded, and to leave out records from elsewhere.
+export const SUPPORTED_PROVIDERS = {
+  VECO: 'Visayan Electric',
+  MECO: 'Mactan Electric Company',
+  CEBECO_I: 'CEBECO I',
+  CEBECO_II: 'CEBECO II',
+  CEBECO_III: 'CEBECO III',
+  BANELCO: 'BANELCO (Bantayan Island)',
+  CELCO: 'CELCO (Camotes)',
+  BOHECO_I: 'BOHECO I',
+  BOHECO_II: 'BOHECO II',
+  BLCI: 'Bohol Light Company'
+};
+
+export const isSupported = id => Object.hasOwn(SUPPORTED_PROVIDERS, id);
+
 function fetchCatalog() {
   if (!cache) {
     cache = Promise.all([

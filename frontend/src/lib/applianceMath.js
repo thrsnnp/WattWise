@@ -70,3 +70,7 @@ export function summarize(appliances, rate) {
     monthlyBill: priced ? totalMonthly * rate : null
   };
 }
+
+// Monthly kWh of an appliance saved in Supabase (database column names).
+export const savedMonthlyKwh = a =>
+  num(a.wattage) * num(a.quantity) * num(a.hours_per_day) * num(a.days_per_month) / 1000;

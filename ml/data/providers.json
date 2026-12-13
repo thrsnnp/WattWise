@@ -1,20 +1,13 @@
 {
   "schema_version": 1,
-  "notes": "Provider registry for WattWise. Each provider has its own CSV in ml/data and its own model folders in ml/models/providers/<id> and ml/models/experiment_v2/<id>. To add a provider: add its CSV, add an entry here, then run ml/train_multi.py <ID> and ml/train_v2.py <ID>. Set the WATTWISE_REGIONS environment variable (for example WATTWISE_REGIONS=VII) to limit which regions the backend serves.",
+  "notes": "Provider registry for WattWise. Each provider has its own CSV in ml/data and its own model folders in ml/models/providers/<id> and ml/models/experiment_v2/<id>. To add a provider: add its CSV, add an entry here, then run ml/train_multi.py <ID> and ml/train_v2.py <ID>. WattWise covers Central Visayas (Region VII) only.",
   "regions": [
     {
       "id": "VII",
       "name": "Central Visayas",
       "label": "Region VII",
       "provinces": ["Cebu", "Bohol"],
-      "classification_note": "Since Republic Act 12000 (June 2024), Region VII comprises Cebu and Bohol. Negros Oriental and Siquijor were moved to the Negros Island Region."
-    },
-    {
-      "id": "NIR",
-      "name": "Negros Island Region",
-      "label": "NIR",
-      "provinces": ["Siquijor"],
-      "classification_note": "Created by Republic Act 12000 (June 2024) from Negros Occidental, Negros Oriental and Siquijor. Siquijor was part of Central Visayas before then. WattWise currently covers only Siquijor in this region."
+      "classification_note": "Since Republic Act 12000 (June 2024), Region VII comprises Cebu and Bohol."
     }
   ],
   "providers": [
@@ -149,20 +142,6 @@
       "reference_kwh": null,
       "source_url": "https://boholpower.ph/power-rates/",
       "dataset_note": "BLCI's legislative franchise covers Tagbilaran City only. Its renewal was pending in Congress as of late 2024 (House Bill 10888).",
-      "enabled": true
-    },
-    {
-      "id": "PROSIELCO",
-      "name": "Province of Siquijor Electric Cooperative",
-      "short_name": "PROSIELCO",
-      "type": "Electric cooperative",
-      "file": "prosielco_rates.csv",
-      "region": "NIR",
-      "province": "Siquijor",
-      "service_area": "All of Siquijor: Larena, Enrique Villanueva, Maria, Lazi, San Juan and Siquijor",
-      "reference_kwh": null,
-      "source_url": "https://prosielco.com/",
-      "dataset_note": "December 2020 has no published rate and is left blank.",
       "enabled": true
     }
   ]

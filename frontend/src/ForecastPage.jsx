@@ -143,8 +143,7 @@ export default function ForecastPage({ profile }) {
           <h2>Know your rates.<br/>Plan your expenses.</h2>
           <p>
             Explore historical electricity prices and
-            experimental rate projections across Central Visayas
-            and Siquijor.
+            experimental rate projections across Central Visayas.
           </p>
         </div>
         <div className="ww-f-hero-icon">

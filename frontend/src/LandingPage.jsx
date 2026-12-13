@@ -40,7 +40,7 @@ const features = [
 
 // Mirrors ml/data/providers.json (kept static so the landing page works offline).
 const providerGroups = [
-  ['Cebu', 'Central Visayas', [
+  ['Cebu', 'Region VII', [
     ['VECO', 'Visayan Electric'],
     ['MECO', 'Mactan Electric Company'],
     ['CEBECO I', 'Cebu I Electric Cooperative'],
@@ -49,13 +49,10 @@ const providerGroups = [
     ['BANELCO', 'Bantayan Island Electric Cooperative'],
     ['CELCO', 'Camotes Electric Cooperative']
   ]],
-  ['Bohol', 'Central Visayas', [
+  ['Bohol', 'Region VII', [
     ['BOHECO I', 'Bohol I Electric Cooperative'],
     ['BOHECO II', 'Bohol II Electric Cooperative'],
     ['BLCI', 'Bohol Light Company']
-  ]],
-  ['Siquijor', 'Negros Island Region', [
-    ['PROSIELCO', 'Province of Siquijor Electric Cooperative']
   ]]
 ];
 const providers = providerGroups.flatMap(([, , list]) => list);
@@ -248,7 +245,7 @@ export default function LandingPage({go, session}) {
 
       <section className="ww-section ww-provider-section">
         <div className="ww-section-heading">
-          <small>BUILT FOR CEBU, BOHOL AND SIQUIJOR HOUSEHOLDS</small>
+          <small>BUILT FOR CEBU AND BOHOL HOUSEHOLDS</small>
           <h2>Local electricity. Personal insights.</h2>
           <p>
             Choose your provider to organize your
@@ -278,8 +275,7 @@ export default function LandingPage({go, session}) {
             {' '}{providers.length} utilities, each from its own published
             rate history. Source verification is pending, some months
             are missing for some providers, and forecasts are not
-            official rates. Siquijor is listed under the Negros Island
-            Region (RA 12000). OCR results require user confirmation.
+            official rates. OCR results require user confirmation.
           </p>
         </div>
       </section>

@@ -1,4 +1,4 @@
--- WattWise: add the six new electricity providers to Supabase.
+-- WattWise: add the five new electricity providers to Supabase.
 -- Run once in the Supabase dashboard: SQL Editor -> New query -> paste -> Run.
 -- Safe to re-run: existing rows are updated, nothing is deleted.
 -- Ids must match ml/data/providers.json (the backend registry).
@@ -8,9 +8,8 @@ insert into public.electricity_providers (id, name) values
   ('CELCO',     'Camotes Electric Cooperative'),
   ('BOHECO_I',  'Bohol I Electric Cooperative'),
   ('BOHECO_II', 'Bohol II Electric Cooperative'),
-  ('BLCI',      'Bohol Light Company'),
-  ('PROSIELCO', 'Province of Siquijor Electric Cooperative')
+  ('BLCI',      'Bohol Light Company')
 on conflict (id) do update set name = excluded.name;
 
--- Check: should list 11 providers.
+-- Check: should list 10 providers.
 select id, name from public.electricity_providers order by id;

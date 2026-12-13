@@ -1,0 +1,17 @@
+{
+  "reason": "Siquijor belongs to the Negros Island Region (RA 12000, June 2024), outside WattWise's Central Visayas (Region VII) scope. Nothing in this folder is read by the application.",
+  "provider": {
+    "id": "PROSIELCO",
+    "name": "Province of Siquijor Electric Cooperative",
+    "short_name": "PROSIELCO",
+    "type": "Electric cooperative",
+    "file": "prosielco_rates.csv",
+    "region": "NIR",
+    "province": "Siquijor",
+    "service_area": "All of Siquijor: Larena, Enrique Villanueva, Maria, Lazi, San Juan and Siquijor",
+    "reference_kwh": null,
+    "source_url": "https://prosielco.com/",
+    "dataset_note": "December 2020 has no published rate and is left blank.",
+    "enabled": true
+  }
+}

@@ -39,7 +39,7 @@ def load_registry():
 
 
 def enabled_regions(registry=None):
-    """Region ids to serve. WATTWISE_REGIONS=VII,NIR (default: all regions)."""
+    """Region ids to serve. Optional WATTWISE_REGIONS=VII filter (default: all registry regions)."""
     registry = registry or load_registry()
     configured = os.environ.get("WATTWISE_REGIONS", "").strip()
     all_ids = [r["id"] for r in registry["regions"]]

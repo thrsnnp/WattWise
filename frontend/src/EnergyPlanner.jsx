@@ -1,13 +1,82 @@
-import React,{useEffect,useState} from 'react';
-import {supabase} from './lib/supabase';
-const money=n=>Number(n).toLocaleString('en-PH',{style:'currency',currency:'PHP'});
-const month=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`};
-export default function EnergyPlanner({session,page,rate,setRate,kwh,setKwh,budget,setBudget}){
-const uid=session.user.id;const [items,I]=useState([]),[bills,L]=useState([]),[msg,M]=useState(''),[busy,B]=useState(false),[result,R]=useState(null),[caps,C]=useState({}),[targetMonth,T]=useState(month),[ready,Q]=useState(false);
-async function load(){const [a,b]=await Promise.all([supabase.from('appliances').select('*').eq('user_id',uid),supabase.from('electricity_bills').select('*').eq('user_id',uid).order('billing_date',{ascending:false})]);if(a.error||b.error)throw Error((a.error||b.error).message);I(a.data||[]);L(b.data||[])}
-useEffect(()=>{load().then(()=>Q(true)).catch(e=>M(e.message))},[uid]);
-useEffect(()=>{let active=true;supabase.from('energy_budgets').select('target_amount').eq('user_id',uid).eq('budget_month',targetMonth).limit(1).then(({data,error})=>{if(active){if(error)M(error.message);else setBudget(data?.length?String(data[0].target_amount):'')}});return()=>{active=false}},[uid,targetMonth]);
-async function action(fn){B(true);M('');R(null);try{await fn()}catch(e){M(e.message)}finally{B(false)}}
-const energy=a=>Number(a.wattage)*Number(a.quantity)*Number(a.hours_per_day)*Number(a.days_per_month)/1000;
-async function saveBudget(){if(!(Number(budget)>0))throw Error('Enter a positive budget.');const {data,error}=await supabase.from('energy_budgets').select('id').eq('user_id',uid).eq('budget_month',targetMonth);if(error)throw error;const values={target_amount:Number(budget)};const r=data.length?await supabase.from('energy_budgets').update(values).eq('user_id',uid).eq('budget_month',targetMonth):await supabase.from('energy_budgets').insert({...values,user_id:uid,budget_month:targetMonth});if(r.error)throw r.error;M('Monthly budget saved.')}
-return <>{page!=='Appliances'&&<article className="panel"><><h2>Personalized monthly budget</h2><label>Saved bill<select defaultValue="" onChange={e=>{const b=bills.find(x=>x.id===e.target.value);if(b){setRate(String(b.effective_rate||''));setKwh(String(b.consumption_kwh));R(null)}}}><option value="">Choose a bill or enter values manually</option>{bills.map(b=><option key={b.id} value={b.id}>{b.billing_date} · {b.provider_id} · {money(b.bill_amount)}</option>)}</select></label><form onSubmit={e=>{e.preventDefault();action(async()=>{const response=await fetch('/api/budget/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({monthly_budget:+budget,rate:+rate,current_consumption:+kwh,appliances:items.map(a=>({name:a.name,watts:+a.wattage,quantity:+a.quantity,hours_per_day:+a.hours_per_day,days_per_month:+a.days_per_month,is_essential:a.is_essential!==false,max_reduction_hours:+(caps[a.id]||0)}))})});if(!response.ok)throw Error('Check inputs and backend connection.');R(await response.json())})}}><fieldset className="ww-form-grid" disabled={busy||!ready}><label>Budget month<input type="month" required value={targetMonth.slice(0,7)} onChange={e=>{if(e.target.value){T(e.target.value+'-01');R(null)}}}/></label>{[['Rate (PHP/kWh)',rate,setRate,.01],['Monthly consumption (kWh)',kwh,setKwh,0],['Budget (PHP)',budget,setBudget,.01]].map(([l,v,s,m])=><label key={l}>{l}<input type="number" required min={m} step="any" value={v} onChange={e=>{s(e.target.value);R(null)}}/></label>)}<p>Set the maximum daily reduction you are comfortable making for each nonessential appliance. Essential appliances are protected.</p>{items.filter(a=>a.is_essential===false).map(a=><label key={a.id}>{a.name} — maximum hours/day to reduce<input type="number" min="0" max={a.hours_per_day} step="any" value={caps[a.id]||0} onChange={e=>{C({...caps,[a.id]:e.target.value});R(null)}}/></label>)}<button className="primary">Optimize budget</button><button type="button" onClick={()=>action(saveBudget)}>Save monthly target</button></fieldset></form></>{msg&&<p role="status">{msg}</p>}</article>}<article className="panel"><h2>{page==='Appliances'?'My saved appliances':'Saved appliances'}</h2>{page==='Appliances'&&msg&&<p role="status">{msg}</p>}{!items.length&&<p>{page==='Appliances'?'No saved appliances yet. Add appliances above, then choose Save to my appliances.':'No appliances yet. Add appliances in the Appliances tab.'}</p>}{items.map(a=><div className="result" key={a.id}><span className="ww-saved-text">{a.name}{+a.quantity>1&&` ×${a.quantity}`} · {+a.wattage} W · {+a.hours_per_day} h/day · {a.days_per_month} days · {energy(a).toFixed(2)} kWh/month{page!=='Appliances'&&` · ${a.is_essential!==false?'Essential':'Flexible'}`}</span>{page==='Appliances'&&<span className="ww-saved-actions"><label className="ww-saved-essential"><input type="checkbox" checked={a.is_essential!==false} disabled={busy} onChange={e=>{const v=e.target.checked;I(list=>list.map(x=>x.id===a.id?{...x,is_essential:v}:x));action(async()=>{const {error}=await supabase.from('appliances').update({is_essential:v}).eq('id',a.id).eq('user_id',uid);if(error){await load();throw error}})}}/> Essential</label><button disabled={busy} onClick={()=>{if(window.confirm('Remove appliance?'))action(async()=>{const {error}=await supabase.from('appliances').delete().eq('id',a.id).eq('user_id',uid);if(error)throw error;await load()})}}>Remove</button></span>}</div>)}</article>{result&&<article className="panel"><h2>Optimization results</h2><p>Allowed consumption: {result.allowed_monthly_kwh} kWh</p><p>Required reduction: {result.required_reduction_kwh} kWh</p><p>Estimated achievable savings: {money(result.achievable_savings)}</p><p>Estimated bill after adjustments: {money(result.optimized_bill)}</p><p className={result.feasible?"ww-feasible":"ww-infeasible"}>{result.feasible?'Target achievable under entered constraints.':'Target not achievable under entered constraints.'}</p>{result.recommendations?.map((a,i)=><div className="result" key={i}>{a.name}: reduce {a.reduce_hours_per_day} hours/day · save {money(a.savings)}</div>)}<p>{result.inventory_warning}</p><p>Estimates assume a constant effective rate and unchanged unlisted consumption. Rated wattage may differ from actual usage.</p></article>}</>}
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from './lib/supabase';
+import { savedMonthlyKwh } from './lib/applianceMath';
+
+// The saved appliance list on the Appliances page. Overview, Budget and
+// Simulator read the same Supabase records.
+export default function EnergyPlanner({ session }) {
+  const uid = session.user.id;
+  const [items, setItems] = useState([]);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('appliances').select('*').eq('user_id', uid);
+    if (error) throw error;
+    return data || [];
+  }, [uid]);
+
+  useEffect(() => {
+    let active = true;
+    load()
+      .then(list => { if (active) setItems(list); })
+      .catch(e => { if (active) setMessage(e.message); });
+    return () => { active = false; };
+  }, [load]);
+
+  async function run(task) {
+    setBusy(true);
+    setMessage('');
+    try { await task(); }
+    catch (e) { setMessage(e.message); }
+    finally { setBusy(false); }
+  }
+
+  const setEssential = (id, value) => {
+    setItems(list => list.map(x => (x.id === id ? { ...x, is_essential: value } : x)));
+    run(async () => {
+      const { error } = await supabase.from('appliances')
+        .update({ is_essential: value }).eq('id', id).eq('user_id', uid);
+      if (error) {
+        setItems(await load());
+        throw error;
+      }
+    });
+  };
+
+  const remove = id => {
+    if (!window.confirm('Remove appliance?')) return;
+    run(async () => {
+      const { error } = await supabase.from('appliances').delete().eq('id', id).eq('user_id', uid);
+      if (error) throw error;
+      setItems(await load());
+    });
+  };
+
+  return (
+    <article className="panel">
+      <h2>My saved appliances</h2>
+      {message && <p role="status">{message}</p>}
+      {!items.length && (
+        <p>No saved appliances yet. Add appliances above, then choose Save to my appliances.</p>
+      )}
+      {items.map(a => (
+        <div className="result" key={a.id}>
+          <span className="ww-saved-text">
+            {a.name}{+a.quantity > 1 && ` ×${a.quantity}`} · {+a.wattage} W · {+a.hours_per_day} h/day
+            {' '}· {a.days_per_month} days · {savedMonthlyKwh(a).toFixed(2)} kWh/month
+          </span>
+          <span className="ww-saved-actions">
+            <label className="ww-saved-essential">
+              <input
+                type="checkbox" checked={a.is_essential !== false} disabled={busy}
+                onChange={e => setEssential(a.id, e.target.checked)}
+              /> Essential
+            </label>
+            <button disabled={busy} onClick={() => remove(a.id)}>Remove</button>
+          </span>
+        </div>
+      ))}
+    </article>
+  );
+}
