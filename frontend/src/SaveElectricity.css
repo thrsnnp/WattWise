@@ -158,3 +158,52 @@
 @media (max-width: 480px) {
   .wws-sliders { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Public reminder layout */
+
+@media (min-width: 1200px) {
+  .wws-public .wws-reminder {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 32px;
+    padding: 32px 40px;
+  }
+
+  .wws-public .wws-reminder > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto auto;
+    column-gap: 40px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .wws-public .wws-reminder h2 {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .wws-public .wws-quote {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: none;
+    min-height: 0;
+    margin: 8px 0 0 !important;
+    font-size: clamp(22px, 1.9vw, 28px);
+    text-wrap: balance;
+  }
+
+  .wws-public .wws-actions {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .wws-public .wws-actions .wwu-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

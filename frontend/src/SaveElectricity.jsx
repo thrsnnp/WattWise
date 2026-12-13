@@ -249,7 +249,7 @@ export default function SaveElectricity({ session, profile, go }) {
     setDone(list => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]));
 
   return (
-    <div className="wwu wws">
+    <div className={`wwu wws${session ? "" : " wws-public"}`}>
       <section className="wwu-hero split wws-hero">
         <div>
           <h2>Small habits, smaller bills</h2>
