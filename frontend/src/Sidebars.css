@@ -188,3 +188,118 @@
 @media (max-width: 700px) and (max-height: 500px) {
   .ww-admin-sidebar { position: relative; }
 }
+
+
+/* WattWise public workspace layout */
+
+.workspace.ww-public-workspace {
+    --side: 0px;
+    padding-left: 0;
+    width: 100%;
+    max-width: none;
+}
+
+.workspace.ww-public-workspace > main {
+    width: 100%;
+    min-width: 0;
+    margin: 0 auto;
+}
+
+/* Remove reserved desktop sidebar space. */
+
+#root:has(> .ww-public-workspace) > footer {
+    width: 100%;
+    margin-left: 0;
+}
+
+/* Remove reserved mobile navigation space. */
+
+#root:has(> .ww-public-workspace) {
+    padding-bottom: 0;
+}
+
+/* Active public navigation button. */
+
+.ww-site-header > nav > button[aria-current="page"] {
+    background: #ffffff20;
+    border-radius: 10px;
+}
+
+/* Keep all desktop navigation items in one row. */
+
+@media (min-width: 851px) {
+
+    .ww-site-header {
+        flex-wrap: nowrap;
+    }
+
+    .ww-site-header > nav {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        white-space: nowrap;
+    }
+
+    .ww-site-header > nav > button {
+        flex-shrink: 0;
+    }
+}
+
+/* Responsive header for smaller screens. */
+
+@media (max-width: 850px) {
+
+    .ww-site-header {
+        flex-wrap: wrap;
+    }
+
+    .ww-site-header > nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        max-width: 100%;
+    }
+
+    .ww-site-header > nav > button:first-child {
+        display: inline-flex;
+    }
+
+    .ww-site-header > nav > button {
+        font-size: 12px;
+        padding: 8px 10px;
+    }
+}
+
+/* Public Energy Tips provider selector. */
+
+.wws .wws-provider-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.wws .wws-provider-picker label {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.wws .wws-provider-picker select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--ww-border, #dce3ef);
+    border-radius: 8px;
+    background: #ffffff;
+    color: #14264a;
+    font: inherit;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.wws .wws-provider-picker .wwu-note {
+    margin: 0;
+    font-size: 12px;
+}

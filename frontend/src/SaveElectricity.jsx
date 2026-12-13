@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { Check, RefreshCw } from 'lucide-react';
 import { money, kwh, monthLabel } from './lib/format';
 import { monthlyKwh } from './lib/applianceMath';
-import { SUPPORTED_PROVIDERS } from './lib/providers';
+import {
+  SUPPORTED_PROVIDERS,
+  useProviders,
+  isSupported
+} from './lib/providers';
 import { useLatestRate } from './lib/useLatestRate';
 import { APPLIANCE_TIPS, HABITS, ALL_TIP_IDS, REMINDERS } from './lib/savingTips';
 import SavingArt, { HeroArt, BulbArt } from './lib/SavingArt';
@@ -63,10 +67,43 @@ const FIELDS = [
 
 function BillExplainer({ profile }) {
   const [item, setItem] = useState(EXAMPLES[0][1]);
-  const { latest, loading } = useLatestRate(profile.provider_id);
+  const isGuest = !profile?.provider_id;
+
+  const [guestProvider, setGuestProvider] = useState('VECO');
+
+  const {
+    providers,
+    loading: providersLoading,
+    error: providersError
+  } = useProviders();
+
+  const supported = providers.filter(p => isSupported(p.id));
+
+  const providerOptions = supported.length
+    ? supported.map(p => ({
+        id: p.id,
+        name: p.name || SUPPORTED_PROVIDERS[p.id]
+      }))
+    : Object.entries(SUPPORTED_PROVIDERS).map(([id, name]) => ({
+        id,
+        name
+      }));
+
+  const selectedGuestProvider = providerOptions.some(
+    p => p.id === guestProvider
+  )
+    ? guestProvider
+    : providerOptions[0]?.id || 'VECO';
+
+  const providerId = isGuest
+    ? selectedGuestProvider
+    : profile.provider_id;
+
+  const { latest, loading } = useLatestRate(providerId);
   const use = monthlyKwh(item);
   const hourLess = use - monthlyKwh({ ...item, hours: Math.max(0, item.hours - 1) });
-  const utility = SUPPORTED_PROVIDERS[profile.provider_id] || profile.provider_id;
+  const utility =
+    SUPPORTED_PROVIDERS[providerId] || providerId;
   const active = EXAMPLES.find(([, v]) => v === item)?.[0];
 
   return (
@@ -95,6 +132,42 @@ function BillExplainer({ profile }) {
         </div>
 
         <Card title="See how it adds up" note="Move the sliders to try your own appliance.">
+
+          {isGuest && (
+            <div className="wws-provider-picker">
+
+              <label htmlFor="wws-guest-provider">
+                Electricity provider
+              </label>
+
+              <select
+                id="wws-guest-provider"
+                value={selectedGuestProvider}
+                onChange={e => setGuestProvider(e.target.value)}
+              >
+                {providerOptions.map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+
+              {providersLoading && (
+                <p className="wwu-note">
+                  Loading electricity providers...
+                </p>
+              )}
+
+              {providersError && (
+                <p className="wwu-note">
+                  Showing supported providers.
+                  Rates depend on backend availability.
+                </p>
+              )}
+
+            </div>
+          )}
+
           <div className="wwu-segment wws-examples" role="group" aria-label="Example appliances">
             {EXAMPLES.map(([name, values]) => (
               <button key={name} type="button" aria-pressed={active === name} onClick={() => setItem(values)}>
@@ -161,7 +234,7 @@ function Reminders({ go }) {
 }
 
 export default function SaveElectricity({ session, profile, go }) {
-  const uid = session.user.id;
+  const uid = session?.user?.id || 'guest';
   const [done, setDone] = useState(() => loadDone(uid));
 
   useEffect(() => {
