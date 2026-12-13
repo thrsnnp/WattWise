@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://wattwise-api-s54d.onrender.com/api/:path*"
+    }
+  ]
+}
