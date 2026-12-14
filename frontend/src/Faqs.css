@@ -1,0 +1,106 @@
+/* FAQs. Builds on the .wwu styles in lib/UserUI.css. */
+
+.wwq { gap: 30px; width: 100%; max-width: 960px; }
+
+/* guests have no sidebar, so the heading and the list share one centred column */
+.ww-public-workspace > main:has(> .wwq) > * { max-width: 960px; margin-left: auto; margin-right: auto; }
+
+.wwq-tools { display: grid; gap: 14px; }
+
+.wwq-search { position: relative; }
+.wwq-search > svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--soft); pointer-events: none; }
+
+.workspace main .wwq-search input {
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 52px 12px 48px;
+  border: 1px solid #8095ba;
+  border-radius: 14px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.workspace main .wwq-search input::placeholder { color: var(--soft); opacity: 1; }
+.workspace main .wwq-search input:focus { border-color: var(--electric); outline: 3px solid #72aaff; outline-offset: 1px; box-shadow: none; }
+
+.wwq-search button { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; color: var(--soft); }
+.wwq-search button:hover { background: var(--ice); color: var(--blue); }
+
+.wwq-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.wwq-filters button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #b9cbee;
+  border-radius: 12px;
+  background: white;
+  color: #43557a;
+  font-size: 14px;
+  font-weight: 650;
+  transition: background .15s, color .15s;
+}
+
+.wwq-filters button:hover { background: var(--ice); color: var(--blue); }
+.wwq-filters button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: white; }
+
+.wwq-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.wwq-bar p { color: var(--soft); font-size: 14px; font-weight: 600; }
+.wwq-bar > div { display: flex; gap: 8px; }
+.wwq .wwq-bar .wwu-btn:disabled { background: #e9eef7; border-color: var(--line); color: #5d6f8c; cursor: default; opacity: 1; }
+
+/* ---- accordion ---- */
+
+.wwq-section { display: grid; gap: 12px; min-width: 0; }
+.wwq-list { overflow: hidden; background: white; border: 1px solid var(--line); border-radius: 20px; }
+.wwq-item + .wwq-item { border-top: 1px solid var(--line); }
+.wwu .wwq-item h3 { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.4; }
+
+.wwq-item h3 button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 58px;
+  padding: 15px 22px;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  transition: background .15s;
+}
+
+.wwq-item h3 button:hover { background: var(--ice); }
+.wwq .wwq-item h3 button:focus-visible { outline-offset: -3px; border-radius: 18px; }
+.wwq-item h3 svg { flex-shrink: 0; color: var(--electric); transition: transform .2s; }
+.wwq-item.open h3 button { color: var(--blue); }
+.wwq-item.open h3 svg { transform: rotate(180deg); }
+
+.wwq-answer { display: grid; gap: 10px; padding: 0 60px 22px 22px; color: #3a4b6b; font-size: 15px; line-height: 1.6; }
+.wwq-answer[hidden] { display: none; }
+.wwq-answer > * { max-width: 68ch; }
+.wwu .wwq-answer ul { display: grid; gap: 5px; padding-left: 20px; list-style: disc; }
+.wwq-answer li::marker { color: var(--electric); }
+.wwu .wwq-answer .wwu-link { display: inline-flex; align-items: center; gap: 5px; justify-self: start; min-height: 32px; }
+
+/* ---- nothing found ---- */
+
+.wwq-empty { display: grid; justify-items: center; gap: 10px; padding: 44px 22px; text-align: center; }
+.wwq-empty svg { color: var(--electric); }
+.wwq-empty h2 { max-width: 100%; overflow-wrap: anywhere; }
+.wwq-empty p { max-width: 44ch; color: var(--soft); }
+.wwq-empty .wwu-btn { margin-top: 8px; }
+
+@media (max-width: 640px) {
+  .wwq { gap: 24px; }
+  .wwq-filters button { padding: 8px 13px; }
+  .wwq-bar .wwu-btn { padding: 9px 13px; }
+  .wwq-item h3 button { padding: 14px 16px; }
+  .wwq-answer { padding: 0 16px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wwq * { transition: none !important; }
+}

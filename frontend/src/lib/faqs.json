@@ -1,0 +1,389 @@
+[
+  {
+    "id": "general",
+    "title": "General information",
+    "short": "General",
+    "items": [
+      {
+        "id": "what-is-wattwise",
+        "q": "What is WattWise?",
+        "a": [
+          "WattWise is a web app that helps households in Cebu and Bohol understand their electricity bills, see past and forecast electricity rates, and plan a monthly energy budget.",
+          "It is an academic prototype, so treat its figures as a guide for planning."
+        ]
+      },
+      {
+        "id": "how-it-works",
+        "q": "How does WattWise work?",
+        "a": [
+          "WattWise combines the rate history of your electricity provider with the details you enter about your home.",
+          [
+            "Choose your provider to see its recorded rates and forecasts.",
+            "Add your bills by photo, PDF or by hand.",
+            "List your appliances and set a monthly budget.",
+            "See what drives your bill and where you could use less."
+          ]
+        ]
+      },
+      {
+        "id": "who-can-use",
+        "q": "Who can use WattWise?",
+        "a": [
+          "Anyone can use it, but it is made for households served by an electricity provider in Cebu or Bohol. Rates and forecasts are not available for other areas."
+        ]
+      },
+      {
+        "id": "is-it-free",
+        "q": "Is WattWise free to use?",
+        "a": [
+          "Yes. WattWise has no subscription, and it never asks for payment details."
+        ]
+      },
+      {
+        "id": "supported-providers",
+        "q": "Which electricity providers are supported?",
+        "a": [
+          "WattWise covers these providers in Central Visayas (Cebu and Bohol):",
+          "PROVIDER_LIST"
+        ],
+        "link": [
+          "Forecast",
+          "See rates by provider"
+        ]
+      },
+      {
+        "id": "without-account",
+        "q": "Can I use WattWise without creating an account?",
+        "a": [
+          "Yes, for some pages. Without an account you can open Rates, Energy Tips and these FAQs.",
+          "You need an account for anything that uses your own records: scanning bills, budgets, appliances, Smart Insights and the simulator."
+        ]
+      },
+      {
+        "id": "affiliation",
+        "q": "Is WattWise affiliated with electricity providers?",
+        "a": [
+          "No. WattWise is not affiliated with any electricity provider. For official rates, billing concerns or service problems, contact your provider directly."
+        ]
+      },
+      {
+        "id": "ai-assistant",
+        "q": "What is the WattWise AI Assistant?",
+        "a": [
+          "It is the chat on this page. It uses generative AI to explain WattWise, electricity rates, bills and ways to save, in English or Bisaya. For rates and forecasts, it is given the same recorded data that the Rates page shows.",
+          "AI answers can be wrong, so check important figures against your bill or the Rates page.",
+          "It cannot see your account, bills or budget. Your messages are sent to an outside AI service to write the answer, so do not include names, account numbers or other personal details."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "forecasting",
+    "title": "Electricity rate forecasting",
+    "short": "Rate forecasting",
+    "items": [
+      {
+        "id": "how-predict",
+        "q": "How does WattWise predict electricity rates?",
+        "a": [
+          "WattWise uses a hybrid approach that is specific to each provider. It tests several forecasting methods on that provider’s past monthly rates, then uses the one with the smallest average error.",
+          "The result is an estimate for each of the three months after the provider’s latest recorded rate. If there is too little history, or recent months are missing, WattWise carries the latest recorded rate forward instead."
+        ],
+        "link": [
+          "Forecast",
+          "View rate forecasts"
+        ]
+      },
+      {
+        "id": "algorithms",
+        "q": "What machine learning algorithms does WattWise use?",
+        "a": [
+          "Three machine learning methods are tested as candidates:",
+          [
+            "Random Forest Regression",
+            "Ridge Regression",
+            "Rate Change Ridge Regression"
+          ],
+          "They are compared with a simple statistical method, the Previous Month Baseline. A machine learning method is used only when it has a smaller average error than the baseline, so not every forecast comes from machine learning."
+        ]
+      },
+      {
+        "id": "random-forest",
+        "q": "What is Random Forest Regression?",
+        "a": [
+          "It is a method that builds many decision trees and averages their answers. Each tree is like a set of yes-or-no questions about recent rates and the time of year.",
+          "Averaging many trees makes the estimate steadier than relying on only one."
+        ]
+      },
+      {
+        "id": "ridge",
+        "q": "What is Ridge Regression?",
+        "a": [
+          "It is a method that estimates next month’s rate by giving a weight to each input, such as the rates of recent months and the time of year.",
+          "It keeps those weights small so that one unusual month does not affect the estimate too much. This helps when there is not much history to learn from."
+        ]
+      },
+      {
+        "id": "rate-change-ridge",
+        "q": "What is Rate Change Ridge Regression?",
+        "a": [
+          "It uses Ridge Regression, but predicts how much the rate will go up or down instead of the rate itself. WattWise then adds that change to the latest rate.",
+          "For example, if the latest rate is ₱12.00 per kWh and the predicted change is +₱0.20, the forecast is ₱12.20 per kWh."
+        ]
+      },
+      {
+        "id": "baseline",
+        "q": "What is the Previous Month Baseline?",
+        "a": [
+          "It assumes next month’s rate will be the same as the latest recorded rate. It is a simple statistical method, not machine learning.",
+          "It is a useful check: a more complex method should be used only if it does better than this. When rates barely change, the baseline can be hard to beat."
+        ]
+      },
+      {
+        "id": "different-models",
+        "q": "Why do different electricity providers use different forecasting models?",
+        "a": [
+          "Each provider’s rates behave differently. Some change little from month to month, while others move more. The amount of history also varies.",
+          "WattWise compares the methods separately for each provider and selects the one with the lowest MAE, which is the average size of the error. The selected method can change when the models are retrained."
+        ]
+      },
+      {
+        "id": "accuracy",
+        "q": "How accurate are the electricity rate predictions?",
+        "a": [
+          "It depends on the provider. The Rates page shows two error measures, both in pesos per kWh. Lower is better.",
+          [
+            "MAE (mean absolute error) is how far the forecasts were from the recorded rates, on average.",
+            "RMSE (root mean squared error) is similar, but counts large misses more heavily."
+          ],
+          "Both come from testing one month ahead on past rates. Forecasts for the second and third months have not been tested separately, so be more careful with them."
+        ],
+        "link": [
+          "Forecast",
+          "See the error for your provider"
+        ]
+      },
+      {
+        "id": "guaranteed",
+        "q": "Are the predicted rates guaranteed?",
+        "a": [
+          "No. Forecasts are estimates, not official rates. Actual rates can change for reasons that past rates cannot show, such as fuel costs or new charges. Always follow the rate on your bill or the one your provider announces."
+        ]
+      },
+      {
+        "id": "data-source",
+        "q": "Where does WattWise obtain its historical electricity rate data?",
+        "a": [
+          "The rates were collected from public sources: mainly the providers’ own websites, and other public rate listings for some providers.",
+          "The available history differs by provider, and some months are missing. Source verification may also still be pending. The Rates page shows the number of monthly records, the missing months, the verification status and a link to the source."
+        ],
+        "link": [
+          "Forecast",
+          "Check the data for your provider"
+        ]
+      },
+      {
+        "id": "update-frequency",
+        "q": "How frequently are electricity rates and forecasting models updated?",
+        "a": [
+          "There is no fixed schedule. An administrator adds new rates and retrains the models when needed; neither happens automatically.",
+          "Check the month shown with the latest recorded rate on the Rates page to see how recent the data is."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bills",
+    "title": "Electricity bills and Smart Bill Scanner",
+    "short": "Bills and scanner",
+    "items": [
+      {
+        "id": "upload-bill",
+        "q": "How do I upload my electricity bill?",
+        "a": [
+          "Sign in, open Scan bill, then choose an image or PDF of your bill. On a supported phone you can also take a photo.",
+          "Files can be up to 15 MB, and only the first page of a PDF is read. Cover or remove personal details, such as your name and account number, before scanning.",
+          "Check the details, then choose Confirm and save bill."
+        ],
+        "link": [
+          "Scan bill",
+          "Open Scan bill"
+        ]
+      },
+      {
+        "id": "how-scanner-works",
+        "q": "How does the Smart Bill Scanner work?",
+        "a": [
+          "It uses optical character recognition (OCR), which turns the text in a picture into text a computer can read. WattWise then looks for the provider, dates, consumption in kWh and current amount, and fills in the form for you.",
+          "The reading happens in your browser. The picture and the raw text are not saved to the WattWise database, and no bill is saved until you confirm."
+        ]
+      },
+      {
+        "id": "wrong-scan",
+        "q": "What should I do if the scanner extracts incorrect information?",
+        "a": [
+          "Correct the fields before you save. Always compare every field with your original bill, because OCR can misread blurry, dark or folded pages. Fields it is unsure about may be left blank for you to fill in.",
+          "A clear, flat, well-lit photo usually gives a better result."
+        ]
+      },
+      {
+        "id": "manual-bill",
+        "q": "Can I manually enter or correct my electricity bill details?",
+        "a": [
+          "Yes. You can type all the details in Scan bill without uploading a file, and change any field before saving.",
+          "A saved bill cannot be edited. If you find a mistake later, delete the bill from Bill history and enter it again."
+        ]
+      },
+      {
+        "id": "estimate-differs",
+        "q": "Why is my estimated electricity cost different from my actual bill?",
+        "a": [
+          "WattWise estimates your cost by multiplying your consumption by a rate. Your actual bill can differ because of:",
+          [
+            "taxes, fixed charges, discounts, penalties or other adjustments",
+            "a rate different from the latest one recorded in WattWise",
+            "appliances used for more or fewer hours than you entered",
+            "a billing period longer or shorter than a calendar month"
+          ],
+          "Your provider’s bill is always the official amount."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "planning",
+    "title": "Energy and budget planning",
+    "short": "Energy and budget",
+    "items": [
+      {
+        "id": "energy-planner",
+        "q": "How does the Energy Planner work?",
+        "a": [
+          "The Energy Planner is the Appliances page. Add your appliances with their wattage, quantity and hours of use, and WattWise estimates the electricity and cost of each one, then ranks the biggest users.",
+          "Save the list to reuse it in your budget, the simulator and Smart Insights."
+        ],
+        "link": [
+          "Appliances",
+          "Open Appliances"
+        ]
+      },
+      {
+        "id": "appliance-formula",
+        "q": "How is appliance electricity consumption calculated?",
+        "a": [
+          "Monthly kWh = watts × quantity × hours per day × days per month ÷ 1,000.",
+          "For example, one 60-watt fan used 8 hours a day for 30 days uses 60 × 1 × 8 × 30 ÷ 1,000 = 14.4 kWh. Multiply that by your rate to estimate its cost.",
+          "Appliances that switch on and off by themselves, such as refrigerators, may use less than this estimate."
+        ]
+      },
+      {
+        "id": "budget-planner",
+        "q": "How does the Budget Planner work?",
+        "a": [
+          "Choose a month, set your budget, and enter your consumption and rate or use a saved bill. WattWise shows whether your estimated bill fits the budget and how many kWh you would need to cut.",
+          "If you have saved appliances, you can choose which ones you are willing to use less. WattWise then suggests how many hours to reduce, and does not suggest cutting the ones you marked as essential."
+        ],
+        "link": [
+          "Budget",
+          "Open Budget"
+        ]
+      },
+      {
+        "id": "reduce-expenses",
+        "q": "Can WattWise help me reduce my electricity expenses?",
+        "a": [
+          "It can show you where to start. It ranks your biggest appliances, suggests reductions to fit your budget, and lets you try changes in the simulator before making them.",
+          "The savings shown are estimates. What you actually save depends on what you change at home and on your provider’s rate."
+        ],
+        "link": [
+          "How to Save Electricity",
+          "Read energy-saving tips"
+        ]
+      },
+      {
+        "id": "smart-insights",
+        "q": "What does Smart Insights do?",
+        "a": [
+          "Smart Insights uses your saved bills to:",
+          [
+            "point out a bill that is unusually high compared with your earlier ones",
+            "explain how much of a change came from your consumption and how much from the rate",
+            "warn you if next month’s estimated bill may go over your budget"
+          ],
+          "It needs some saved bills to work, and gets more useful as you add more."
+        ],
+        "link": [
+          "Smart Insights",
+          "Open Smart Insights"
+        ]
+      },
+      {
+        "id": "watts-vs-kwh",
+        "q": "What is the difference between watts and kilowatt-hours?",
+        "a": [
+          "Watts (W) measure how fast an appliance uses electricity. Kilowatt-hours (kWh) measure how much it uses over time, and this is what your bill charges for.",
+          "A 1,000-watt appliance running for one hour uses 1 kWh. A 100-watt appliance needs ten hours to use the same amount."
+        ]
+      },
+      {
+        "id": "estimate-monthly",
+        "q": "How can I estimate my monthly electricity expenses?",
+        "a": [
+          "Multiply your monthly kWh by your rate. For example, 200 kWh at ₱12.00 per kWh is about ₱2,400.",
+          "Your latest bill shows your kWh. For the rate, divide the bill amount by the kWh, or use the latest recorded rate on the Rates page. To estimate from your appliances instead, add them on the Appliances page."
+        ],
+        "link": [
+          "Appliances",
+          "Estimate from my appliances"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "account",
+    "title": "Account and data privacy",
+    "short": "Account and privacy",
+    "items": [
+      {
+        "id": "create-account",
+        "q": "How do I create an account?",
+        "a": [
+          "Choose Sign in / Get started, then “New to WattWise? Create account”. Enter your full name, email and a password of at least 8 characters.",
+          "You may be asked to confirm your email before signing in. After that, choose your electricity provider to open your dashboard."
+        ]
+      },
+      {
+        "id": "forgot-password",
+        "q": "What should I do if I forget my password?",
+        "a": [
+          "WattWise does not have a “Forgot password” option yet, so you cannot reset it yourself on the sign-in page. Check that your email is typed correctly, and look for the password in your browser or password manager.",
+          "If you still cannot sign in, ask the WattWise administrator for help."
+        ]
+      },
+      {
+        "id": "who-sees-bills",
+        "q": "Can other users access my electricity bills?",
+        "a": [
+          "WattWise has no feature for viewing or sharing another user’s bills. Your pages load only the records saved under your own account.",
+          "Sign out when you use a shared computer or phone, because anyone using it while you are signed in can see your records."
+        ]
+      },
+      {
+        "id": "data-protection",
+        "q": "How is my personal information protected?",
+        "a": [
+          "Your records are linked to your account, and you must sign in to see them. Bill pictures are read in your browser and are not saved to the WattWise database.",
+          "No online system can promise complete security, so use a password you do not use elsewhere, and cover your name, address and account number before scanning a bill."
+        ]
+      },
+      {
+        "id": "change-provider",
+        "q": "Can I update my electricity provider?",
+        "a": [
+          "You choose your provider when you first set up your account. There is no option to change it yourself after that yet, so ask the WattWise administrator if it needs to be corrected.",
+          "You can still view other providers on the Rates and Appliances pages, and choose a different provider when you add a bill. This does not change the provider on your account."
+        ]
+      }
+    ]
+  }
+]
