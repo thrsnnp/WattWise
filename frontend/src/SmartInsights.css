@@ -1,0 +1,110 @@
+/* Smart Insights. Builds on the .wwu styles in lib/UserUI.css. */
+
+.wsi { gap: 24px; }
+.wsi-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wsi-summary > div { padding: 20px; }
+.wsi-summary > div > strong { font-size: clamp(19px, 1.9vw, 26px); overflow-wrap: anywhere; }
+.wsi-level.under { color: var(--good); }
+.wsi-level.near { color: var(--warn); }
+.wsi-level.over { color: var(--bad); }
+
+.wsi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- status, messages ---- */
+
+.wsi-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.wsi-pill { display: inline-flex; align-items: center; gap: 7px; width: fit-content; padding: 6px 12px; border-radius: 99px; font-size: 14px; font-weight: 700; }
+.wsi-pill.good { background: #e9f8ef; color: #14532d; }
+.wsi-pill.warn { background: #fff4c6; color: #694400; }
+.wwu .wsi-pill.bad { background: #fff1ea; color: #8f2d08; }
+.wsi-pill.info { background: var(--ice); color: var(--blue); }
+
+.wsi-verdict { display: grid; gap: 10px; margin-bottom: 22px; }
+.wsi-verdict p, .wsi-lead { max-width: 74ch; font-size: 16.5px; line-height: 1.55; }
+.wwu .wsi-lead { margin-bottom: 22px; }
+
+.wwu .wsi-notice { display: flex; gap: 9px; margin-top: 14px; color: #43557a; font-size: 13.5px; line-height: 1.5; }
+.wsi-notice svg { flex-shrink: 0; margin-top: 2px; color: var(--electric); }
+
+.wsi-problem { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 13px 16px; border-radius: 12px; background: #fff8df; color: #5c4307; font-size: 14.5px; }
+.wsi-problem > svg { flex-shrink: 0; }
+.wsi-problem > span { flex: 1 1 280px; min-width: 0; }
+.wsi-problem + div:not(:empty) { margin-top: 18px; }
+
+.wsi-reasons { display: grid; gap: 6px; color: #43557a; font-size: 14px; }
+.wsi-how { max-width: 80ch; }
+
+/* ---- comparison tables ---- */
+
+.wsi .wwu-grid.even { align-items: start; }
+.wsi-table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.wsi-table th, .wsi-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid #e6edf8; text-align: left; vertical-align: top; }
+.wsi-table tbody th { width: 36%; font-weight: 500; color: var(--soft); }
+.wsi-table thead th { color: var(--soft); font-size: 13.5px; font-weight: 650; }
+.wsi-table td { font-weight: 650; }
+.wsi-table tr > :last-child { padding-right: 0; }
+
+/* ---- history chart ---- */
+
+.wsi-chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
+.wsi-chart-head h3 { margin: 0; }
+.wwu-legend i.wsi-dash { width: 20px; height: 0; border-top: 2px dashed var(--ink); border-radius: 0; }
+
+/* ---- signed contributions ---- */
+
+.wwu-card select.wsi-pick { width: auto; min-height: 44px; margin: 0; padding-right: 34px; font-size: 14.5px; font-weight: 650; }
+.wsi-axis { display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--soft); font-size: 13px; }
+.wsi-contrib { display: grid; gap: 15px; }
+.wsi-contrib .total { padding-top: 15px; border-top: 1px solid var(--line); }
+.wsi-contrib .total .wwu-row { font-weight: 700; }
+.wsi-contrib .wwu-note { margin-top: 5px; }
+
+.wsi-signed { position: relative; height: 16px; margin-top: 6px; border-radius: 4px; background: #eef2f9; }
+.wsi-signed::after { content: ''; position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; margin-left: -1px; background: var(--ink); }
+.wsi-signed i { position: absolute; top: 0; bottom: 0; width: var(--size); transition: width .3s ease-out; }
+.wsi-signed i.bad { left: 50%; border-radius: 0 4px 4px 0; background: #C2410C; }
+.wsi-signed i.good { right: 50%; border-radius: 4px 0 0 4px; background: #1f9d57; }
+
+/* ---- budget warning ---- */
+
+.wsi-inputs { display: grid; gap: 14px; }
+.wsi-inputs:not(:empty) { margin-bottom: 20px; }
+.wsi-inputs label { max-width: 420px; margin: 0; }
+.wsi-inputs label .wwu-note { display: block; margin-top: 6px; font-weight: 400; }
+.wsi-missing { display: grid; gap: 8px; }
+
+.wsi-budget { align-items: center; }
+.wsi-projection { display: grid; gap: 12px; min-width: 0; }
+.wsi-projection > span:first-child { color: var(--soft); font-size: 14px; font-weight: 600; margin-bottom: -10px; }
+.wsi-projection > strong { font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-size: clamp(32px, 4vw, 46px); font-weight: 800; letter-spacing: -.045em; line-height: 1.15; }
+
+.wsi-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid #e6edf8; }
+.wsi-facts dt { color: var(--soft); font-size: 14.5px; }
+.wsi-facts dd { font-weight: 700; text-align: right; }
+.wsi-facts small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+
+.wsi-recs { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.wsi-recs .wwu-pair { margin-top: 18px !important; }
+.wsi-recs > .wwu-note { margin-top: 14px; }
+.wsi-recs .wwu-diffs em { display: block; color: var(--soft); font-size: 13.5px; font-style: normal; }
+.wsi-cut { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; color: #43557a; font-size: 14px; }
+
+@media (max-width: 1080px) {
+  .wsi-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wsi-summary > div:nth-child(3) { border-left: 0; }
+  .wsi-summary > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+
+@media (max-width: 640px) {
+  .wsi { gap: 16px; }
+  .wsi-summary > div { padding: 15px 18px; }
+  .wsi-table { font-size: 13.5px; }
+  .wsi-table th, .wsi-table td { padding-right: 8px; }
+  .wsi-problem .wwu-btn { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .wsi-summary { grid-template-columns: minmax(0, 1fr); }
+  .wsi-summary > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .wwu-card select.wsi-pick { width: 100%; }
+}
