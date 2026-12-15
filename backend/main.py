@@ -46,8 +46,10 @@ from fastapi import Query
 from backend import forecast_engine as engine
 from backend.model_runtime import router as model_router
 from backend.chat import router as chat_router
+from backend.budget_recommendation import router as budget_recommendation_router
 app.include_router(model_router)
 app.include_router(chat_router)
+app.include_router(budget_recommendation_router)
 
 
 @app.get("/")

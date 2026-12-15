@@ -1,12 +1,13 @@
 ﻿import React, { useEffect, useState } from 'react';
 import {
-  Zap, TrendingUp, Database, BrainCircuit,
-  CalendarDays, Info, RefreshCw, Activity
+  Zap, TrendingUp, Database,
+  CalendarDays, Info, RefreshCw, Activity,
+  ChartLine, ChartColumn, ChartBar
 } from 'lucide-react';
 import {
   ResponsiveContainer, LineChart, Line,
   CartesianGrid, XAxis, YAxis, Tooltip,
-  Legend, BarChart, Bar, Cell
+  Legend, BarChart, Bar, Cell, LabelList
 } from 'recharts';
 import './ForecastPage.css';
 import { useProviders } from './lib/providers';
@@ -32,7 +33,142 @@ async function getJSON(path, signal) {
   return response.json();
 }
 
-const fixed = (n, d = 4) => (n === null || n === undefined ? '—' : Number(n).toFixed(d));
+// Rates are recorded to up to four decimal places; show them as recorded.
+const exact = n => Number(n).toLocaleString('en-PH', {
+  style: 'currency',
+  currency: 'PHP',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4
+});
+
+const HISTORY_COLOR = '#246BFD';
+const FORECAST_COLOR = '#D4A000';
+const FORECAST_FILL = '#FFD84D';
+
+const CHART_TYPES = [
+  { id: 'line', label: 'Line', Icon: ChartLine },
+  { id: 'bar', label: 'Bar', Icon: ChartColumn },
+  { id: 'hbar', label: 'Horizontal Bar', Icon: ChartBar }
+];
+
+// One month, with the kind of figure it is. A month without a recorded rate says so.
+function TrendTip({ active, payload, label }) {
+  if (!active || label == null) return null;
+  // A month without a recorded rate has no plotted value, so Recharts sends no payload.
+  const row = payload?.[0]?.payload ?? {};
+  return (
+    <div className="ww-f-tip">
+      <strong>{monthLabel(label)}</strong>
+      {row.historical != null && (
+        <span><i style={{ background: HISTORY_COLOR }}/>Recorded rate: {exact(row.historical)}/kWh</span>
+      )}
+      {row.projected != null && (
+        <span><i style={{ background: FORECAST_FILL }}/>Experimental projection: {exact(row.projected)}/kWh</span>
+      )}
+      {row.historical == null && row.projected == null && <span>No recorded rate for this month</span>}
+    </div>
+  );
+}
+
+function TrendChart({ type, rows }) {
+  // Line and area charts join the projection to the latest recorded month, so the
+  // two read as one timeline. Bar charts show each month once.
+  const data = type === 'bar'
+    ? rows
+    : rows.map(r => ({ ...r, projectedLine: r.projected ?? (r.joins ? r.historical : null) }));
+
+  const parts = [
+    <CartesianGrid key="grid" strokeDasharray="3 3" vertical={false} stroke="#e2e8f0"/>,
+    <XAxis
+      key="x"
+      dataKey="date"
+      tickFormatter={monthLabel}
+      tick={{ fontSize: 11 }}
+      minTickGap={25}
+      height={46}
+      label={{ value: 'Month', position: 'insideBottom', offset: 0, fontSize: 12, fill: '#64748b' }}
+    />,
+    <YAxis
+      key="y"
+      domain={type === 'line' ? ['auto', 'auto'] : [0, 'auto']}
+      tickFormatter={v => '₱' + v}
+      tick={{ fontSize: 11 }}
+      width={62}
+      label={{ value: 'PHP per kWh', angle: -90, position: 'insideLeft', offset: 8, fontSize: 12, fill: '#64748b', style: { textAnchor: 'middle' } }}
+    />,
+    <Tooltip key="tip" filterNull={false} content={<TrendTip/>} cursor={type === 'bar' ? { fill: '#eff5ff' } : { stroke: '#94a3b8' }}/>,
+    <Legend key="legend" verticalAlign="top" height={34} itemSorter={null} formatter={v => <span style={{ color: "#334155" }}>{v}</span>}/>
+  ];
+
+  if (type === 'hbar') {
+    const rate = v => (v == null ? '' : '₱' + Number(v).toFixed(2));
+    return (
+      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 58, left: 4, bottom: 4 }} barCategoryGap="18%" barGap={-14}>
+        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0"/>
+        <XAxis
+          type="number"
+          orientation="top"
+          domain={[0, 'auto']}
+          tickFormatter={v => '₱' + v}
+          tick={{ fontSize: 11 }}
+          height={44}
+          label={{ value: 'Electricity Rate (PHP/kWh)', position: 'insideTop', offset: 0, fontSize: 12, fill: '#64748b' }}
+        />
+        <YAxis type="category" dataKey="date" tickFormatter={monthLabel} width={78} tick={{ fontSize: 11.5, fill: '#334155' }} interval={0}/>
+        <Tooltip filterNull={false} content={<TrendTip/>} cursor={{ fill: '#eff5ff' }}/>
+        <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 12.5, paddingTop: 6 }} itemSorter={null} formatter={v => <span style={{ color: '#334155' }}>{v}</span>}/>
+        <Bar name="Recorded rate" dataKey="historical" fill={HISTORY_COLOR} barSize={14} radius={[0, 5, 5, 0]} isAnimationActive={false}>
+          <LabelList dataKey="historical" position="right" formatter={rate} style={{ fontSize: 11.5, fontWeight: 700, fill: '#0B1939' }}/>
+        </Bar>
+        <Bar name="Experimental projection" dataKey="projected" fill={FORECAST_FILL} stroke={FORECAST_COLOR} barSize={14} radius={[0, 5, 5, 0]} isAnimationActive={false}>
+          <LabelList dataKey="projected" position="right" formatter={rate} style={{ fontSize: 11.5, fontWeight: 700, fill: '#856400' }}/>
+        </Bar>
+      </BarChart>
+    );
+  }
+
+  if (type === 'bar') {
+    return (
+      <BarChart data={data} barCategoryGap="12%">
+        {parts}
+        <Bar name="Recorded rate" dataKey="historical" fill={HISTORY_COLOR} radius={[3, 3, 0, 0]} isAnimationActive={false}/>
+        <Bar
+          name="Experimental projection"
+          dataKey="projected"
+          fill={FORECAST_FILL}
+          stroke={FORECAST_COLOR}
+          radius={[3, 3, 0, 0]}
+          isAnimationActive={false}
+        />
+      </BarChart>
+    );
+  }
+
+  return (
+    <LineChart data={data}>
+      {parts}
+      <Line
+        name="Recorded rate"
+        dataKey="historical"
+        stroke={HISTORY_COLOR}
+        strokeWidth={3}
+        dot={false}
+        connectNulls={false}
+        isAnimationActive={false}
+      />
+      <Line
+        name="Experimental projection"
+        dataKey="projectedLine"
+        stroke={FORECAST_COLOR}
+        strokeWidth={3}
+        strokeDasharray="7 5"
+        dot={{ r: 4, fill: FORECAST_FILL, stroke: FORECAST_COLOR }}
+        connectNulls={false}
+        isAnimationActive={false}
+      />
+    </LineChart>
+  );
+}
 
 export default function ForecastPage({ profile }) {
   const {
@@ -43,6 +179,7 @@ export default function ForecastPage({ profile }) {
   );
   const [data, setData] = useState(null);
   const [range, setRange] = useState('24');
+  const [chartType, setChartType] = useState('line');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -66,12 +203,11 @@ export default function ForecastPage({ profile }) {
     Promise.all([
       getJSON('/api/rates/history' + query, controller.signal),
       getJSON('/api/rates/latest' + query, controller.signal),
-      getJSON('/api/forecast' + query, controller.signal),
-      getJSON('/api/model/metrics' + query, controller.signal)
+      getJSON('/api/forecast' + query, controller.signal)
     ])
-      .then(([history, latest, forecast, metrics]) => {
+      .then(([history, latest, forecast]) => {
         if (!controller.signal.aborted) {
-          setData({ history, latest, forecast, metrics });
+          setData({ history, latest, forecast });
           setLoading(false);
         }
       })
@@ -110,28 +246,18 @@ export default function ForecastPage({ profile }) {
       : data.history.slice(-Number(range))
     ).map(row => ({
       date: row.date,
-      historical: row.rate,
-      predicted: row.date === data.latest.date
-        ? row.rate : null
+      historical: row.rate, // null for a month without a published rate, never 0
+      projected: null,
+      joins: row.date === data.latest.date
     })),
     ...data.forecast.forecasts.map(row => ({
       date: row.date,
       historical: null,
-      predicted: row.predicted_rate
+      projected: row.predicted_rate
     }))
   ] : [];
 
-  const comparison = data
-    ? Object.entries(data.metrics.results).map(([name, values]) => ({
-        name: name === 'Previous Month Baseline'
-          ? 'Baseline'
-          : name === 'Rate Change Ridge Regression'
-          ? 'Rate Change Ridge'
-          : name,
-        mae: Number(values.mae.toFixed(4)),
-        rmse: Number(values.rmse.toFixed(4))
-      }))
-    : [];
+  const insufficient = data?.forecast.forecast_status === 'insufficient';
 
   return (
     <div className="ww-forecast">
@@ -199,13 +325,6 @@ export default function ForecastPage({ profile }) {
                 {selected?.province && <> · {selected.province}{regionInfo ? `, ${regionInfo.name}` : ''}</>}
               </p>
             </div>
-            <span className="ww-f-method">
-              {data.forecast.forecast_status === 'insufficient'
-                ? 'Insufficient history'
-                : data.forecast.uses_ml
-                ? 'Machine learning'
-                : 'Statistical baseline'}
-            </span>
           </div>
 
           {selected?.dataset_note && (
@@ -215,7 +334,7 @@ export default function ForecastPage({ profile }) {
             </div>
           )}
 
-          <div className="ww-f-stats">
+          <div className="ww-f-stats ww-f-stats-three">
             <article className="ww-f-stat">
               <Zap size={22}/>
               <span>Latest recorded rate</span>
@@ -227,31 +346,26 @@ export default function ForecastPage({ profile }) {
 
             <article className="ww-f-stat ww-f-yellow">
               <TrendingUp size={22}/>
-              <span>Next dataset-month estimate</span>
+              <span>Predicted rate</span>
               <strong>
                 {money(data.forecast.forecasts[0].predicted_rate)}
               </strong>
               <small>
-                {monthLabel(data.forecast.forecasts[0].date)}
-                {' / Experimental'}
+                per kWh / {monthLabel(data.forecast.forecasts[0].date)}
+                {' / Experimental estimate'}
               </small>
             </article>
 
             <article className="ww-f-stat">
               <Database size={22}/>
-              <span>Historical observations</span>
+              <span>Monthly rates on record</span>
               <strong>
                 {selected?.records ??
                   data.history.filter(r => r.rate !== null).length}
               </strong>
-              <small>Monthly electricity rates</small>
-            </article>
-
-            <article className="ww-f-stat">
-              <BrainCircuit size={22}/>
-              <span>Mean absolute error</span>
-              <strong>{fixed(data.forecast.mae)}</strong>
-              <small>PHP/kWh / One-month evaluation</small>
+              <small>
+                {monthLabel(data.history[0]?.date ?? data.latest.date)} to {monthLabel(data.latest.date)}
+              </small>
             </article>
           </div>
 
@@ -259,69 +373,56 @@ export default function ForecastPage({ profile }) {
             <div className="ww-f-section-heading">
               <div>
                 <h2>Electricity rate trends</h2>
-                <p>Historical observations and projections</p>
+                <p>Recorded monthly rates, then experimental projections</p>
               </div>
-              <select
-                aria-label="Chart date range"
-                value={range}
-                onChange={e => setRange(e.target.value)}
-              >
-                <option value="12">12 months</option>
-                <option value="24">24 months</option>
-                <option value="all">All records</option>
-              </select>
+              <div className="ww-f-chart-controls">
+                <div className="ww-f-chart-types" role="group" aria-label="Chart type">
+                  {CHART_TYPES.map(({ id, label, Icon }) => (
+                    <button
+                      type="button"
+                      key={id}
+                      aria-pressed={chartType === id}
+                      title={`${label} chart`}
+                      onClick={() => setChartType(id)}
+                    >
+                      <Icon size={17} aria-hidden="true"/>
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+                <select
+                  aria-label="Chart date range"
+                  value={range}
+                  onChange={e => setRange(e.target.value)}
+                >
+                  <option value="12">12 months</option>
+                  <option value="24">24 months</option>
+                  <option value="all">All records</option>
+                </select>
+              </div>
             </div>
 
-            <div className="ww-f-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e2e8f0"
-                  />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={monthLabel}
-                    tick={{ fontSize: 11 }}
-                    minTickGap={25}
-                  />
-                  <YAxis
-                    domain={['auto', 'auto']}
-                    tickFormatter={v => 'P' + v}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <Tooltip
-                    labelFormatter={monthLabel}
-                    formatter={v => money(v) + '/kWh'}
-                  />
-                  <Legend/>
-                  <Line
-                    name="Historical rate"
-                    dataKey="historical"
-                    stroke="#246BFD"
-                    strokeWidth={3}
-                    dot={false}
-                    connectNulls={false}
-                  />
-                  <Line
-                    name="Experimental projection"
-                    dataKey="predicted"
-                    stroke="#D4A000"
-                    strokeWidth={3}
-                    strokeDasharray="7 5"
-                    dot={{ r: 4 }}
-                    connectNulls={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            <div className={chartType === 'hbar' ? 'ww-f-hbar-scroll' : undefined}>
+              <div
+                className={'ww-f-chart ww-f-trend' + (chartType === 'hbar' ? ' ww-f-hbar' : '')}
+                style={chartType === 'hbar' ? { height: chartData.length * 28 + 110 } : undefined}
+                role="img"
+                aria-label={`${CHART_TYPES.find(t => t.id === chartType).label} chart of ${selected?.name ?? 'this provider'}'s recorded monthly rates and experimental projections, in PHP per kWh`}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <TrendChart type={chartType} rows={chartData}/>
+                </ResponsiveContainer>
+              </div>
             </div>
+            {chartData.some(r => r.historical == null && r.projected == null) && (
+              <p className="ww-f-gap-note">Gaps are months without a published rate. They are not zero.</p>
+            )}
           </article>
 
           <div className="ww-f-section-heading">
             <div>
               <h2>Three-month projections</h2>
-              <p>Measured from the last dataset observation</p>
+              <p>Estimates for the three months after the latest recorded rate</p>
             </div>
           </div>
 
@@ -341,68 +442,6 @@ export default function ForecastPage({ profile }) {
                 </div>
               </article>
             ))}
-          </div>
-
-          <div className="ww-f-details">
-            <article className="ww-f-panel">
-              <h2>Forecasting methodology</h2>
-              <div className="ww-f-model-icon">
-                <BrainCircuit size={28}/>
-              </div>
-              <h3>{data.forecast.model}</h3>
-              <p>
-                {data.forecast.forecast_status === 'insufficient'
-                  ? 'There is not enough history to evaluate a model for this provider, so the latest recorded rate is repeated. This is a placeholder, not a prediction.'
-                  : data.forecast.uses_ml
-                  ? 'A trained regression model estimates monthly rate changes using historical electricity prices.'
-                  : 'The previous recorded rate is carried forward because this baseline achieved a lower MAE in our experiments.'}
-              </p>
-              <div className="ww-f-metric">
-                <span>MAE</span>
-                <b>{fixed(data.forecast.mae)}</b>
-              </div>
-              <div className="ww-f-metric">
-                <span>RMSE</span>
-                <b>{fixed(data.forecast.rmse)}</b>
-              </div>
-              <div className="ww-f-metric">
-                <span>Evaluation months</span>
-                <b>{data.forecast.evaluation_records}</b>
-              </div>
-              <div className="ww-f-metric">
-                <span>MAE improvement vs baseline</span>
-                <b>
-                  {fixed(data.forecast.improvement_percent, 2)}%
-                </b>
-              </div>
-            </article>
-
-            <article className="ww-f-panel">
-              <h2>Model performance comparison</h2>
-              <p>Lower error indicates better performance.</p>
-              <div className="ww-f-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={comparison}>
-                    <CartesianGrid strokeDasharray="3 3"/>
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fontSize: 10 }}
-                      interval={0}
-                      height={60}
-                      angle={-15}
-                      textAnchor="end"
-                    />
-                    <YAxis tick={{ fontSize: 11 }}/>
-                    <Tooltip/>
-                    <Legend/>
-                    <Bar dataKey="mae" name="MAE"
-                      fill="#246BFD" radius={[4,4,0,0]}/>
-                    <Bar dataKey="rmse" name="RMSE"
-                      fill="#FFD84D" radius={[4,4,0,0]}/>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </article>
           </div>
 
           {compareData.length > 1 && (
@@ -451,17 +490,17 @@ export default function ForecastPage({ profile }) {
           )}
 
           <article className="ww-f-panel">
-            <h2>Dataset transparency</h2>
+            <h2>About the rate data</h2>
             <div className="ww-f-metric">
-              <span>Dataset starts</span>
-              <b>{data.history[0]?.date}</b>
+              <span>First recorded month</span>
+              <b>{monthLabel(data.history[0]?.date ?? data.latest.date)}</b>
             </div>
             <div className="ww-f-metric">
-              <span>Dataset ends</span>
-              <b>{data.latest.date}</b>
+              <span>Latest recorded month</span>
+              <b>{monthLabel(data.latest.date)}</b>
             </div>
             <div className="ww-f-metric">
-              <span>Missing monthly rates</span>
+              <span>Months without a published rate</span>
               <b>
                 {data.history.filter(r => r.rate === null).length}
               </b>
@@ -493,11 +532,14 @@ export default function ForecastPage({ profile }) {
             <div>
               <strong>About these projections</strong>
               <p>
-                {data.forecast.notice}
-                {' '}Rates may use different reference consumption
-                levels and billing definitions across providers.
-                Model selection is provisional and has not been
-                independently validated.
+                {insufficient
+                  ? 'There is not enough rate history for this provider to make a projection, so the latest recorded rate is repeated as a placeholder. '
+                  : `Projections are experimental estimates based on recorded rates up to ${monthLabel(data.latest.date)}. `}
+                They are not official or guaranteed rates, and your
+                provider's billed rate may be different. Check your
+                latest bill or your provider's announcements for the
+                actual rate. Providers may use different reference
+                consumption levels and billing definitions.
               </p>
             </div>
           </div>

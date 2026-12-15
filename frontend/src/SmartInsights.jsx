@@ -4,7 +4,7 @@ import {
 } from 'recharts';
 import {
   CircleCheck, CircleAlert, TriangleAlert, Info, ReceiptText, PlugZap, CalendarClock,
-  Wallet, RefreshCw, ShieldCheck
+  Wallet, RefreshCw
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { money, pesos, kwh, monthLabel, dateLabel } from './lib/format';
@@ -49,13 +49,19 @@ function useHousehold(uid, providerId, targetMonth) {
       .eq('user_id', uid).abortSignal(signal)
   ), [uid]));
 
+  // The budget saved on the Budget page (same table and per-user filter). Uses the one
+  // saved for the plan month, otherwise the most recent earlier one. Read only.
   const budget = useLoad(`${uid}|budget|${targetMonth}`, useCallback(async signal => {
     const found = await rows(
-      supabase.from('energy_budgets').select('target_amount')
-        .eq('user_id', uid).eq('budget_month', `${targetMonth}-01`).limit(1).abortSignal(signal)
+      supabase.from('energy_budgets').select('budget_month,target_amount')
+        .eq('user_id', uid).lte('budget_month', `${targetMonth}-01`)
+        .order('budget_month', { ascending: false }).limit(12).abortSignal(signal)
     );
-    const amount = toNumber(found[0]?.target_amount);
-    return amount > 0 ? amount : null;
+    const saved = found
+      .map(r => ({ month: String(r.budget_month).slice(0, 7), amount: toNumber(r.target_amount) }))
+      .filter(r => /^\d{4}-\d{2}$/.test(r.month) && r.month <= targetMonth && r.amount > 0)
+      .sort((a, b) => b.month.localeCompare(a.month));
+    return saved[0] ?? null;
   }, [uid, targetMonth]));
 
   // Only these columns are readable by households, so they are named explicitly.
@@ -439,97 +445,184 @@ const LEVEL = {
 
 const CUTS = [[0.1, '10%'], [0.25, '25%'], [0.5, '50%']];
 
-function Recommendations({ source, projection, consumption, rate, month, go }) {
+const ALLOWANCES = [0, 5, 10, 15, 20];
+const TOLERANCES = [0, 5, 10];
+const BUDGET_ACTION = {
+  increase: ['bad', c => `Increase budget by ${money(c)}`],
+  decrease: ['good', c => `Decrease budget by ${money(c)}`],
+  maintain: ['info', () => 'Maintain budget']
+};
+const USE_ACTION = { decrease: ['good', 'Decrease use'], maintain: ['info', 'Maintain use'], increase: ['bad', 'Increase use'] };
+const hoursText = h => `${Number(Number(h).toFixed(2))} ${Number(h) === 1 ? 'hour' : 'hours'}`;
+
+function Segment({ id, label, options, value, onChange, format }) {
+  return (
+    <div className="wsi-cut">
+      <span id={id}>{label}</span>
+      <div className="wwu-segment" role="group" aria-labelledby={id}>
+        {options.map(([v, text]) => (
+          <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>{format ? format(text) : text}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const Method = ({ children }) => <span className="wsi-method">{children}</span>;
+
+/**
+ * Next bill plan: the budget recommendation and one recommendation per saved
+ * appliance, from POST /api/budget/recommend. Rules and arithmetic only.
+ */
+function NextBillPlan({ source, projection, budgetMonth, consumption, rate, month, go }) {
   const [maxCut, setMaxCut] = useState(DEFAULT_MAX_CUT);
+  const [allowance, setAllowance] = useState(10);
+  const [tolerance, setTolerance] = useState(5);
   const items = source.data;
   const { appliances, skipped } = useMemo(() => optimizerAppliances(items, month, maxCut), [items, month, maxCut]);
   const flexible = appliances.filter(a => !a.is_essential);
-  const request = flexible.length ? JSON.stringify({
-    monthly_budget: projection.budget, rate, current_consumption: consumption, appliances
-  }) : null;
+  const request = source.loading || source.error ? null : JSON.stringify({
+    current_budget: projection.budget,
+    predicted_consumption_kwh: consumption,
+    rate,
+    allowance_percent: allowance,
+    tolerance_percent: tolerance,
+    appliances
+  });
 
-  // The same optimizer the Budget page uses. It only calculates; nothing is saved.
-  const plan = useLoad(request, useCallback(async signal => {
-    const response = await fetch('/api/budget/optimize', {
+  // Calculates only; nothing is saved.
+  const report = useLoad(request, useCallback(async signal => {
+    const response = await fetch('/api/budget/recommend', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: request, signal
     });
-    if (!response.ok) throw new Error(`Optimizer request failed (${response.status})`);
+    if (!response.ok) throw new Error(`Recommendation request failed (${response.status})`);
     return response.json();
   }, [request]));
 
-  let body;
-  if (source.loading) body = <Loading what="your appliances"/>;
-  else if (source.error) body = <Problem what="Your appliances" onRetry={source.retry}/>;
-  else if (!items.length) {
-    body = <Empty icon={PlugZap} text="Save your appliances to get suggestions based on what you own." label="Add appliances" onClick={() => go('Appliances')}/>;
-  } else if (!flexible.length) {
-    body = (
-      <Empty
-        icon={ShieldCheck} label="Review my appliances" onClick={() => go('Appliances')}
-        text="All your saved appliances are essential or protected, so no cuts are suggested. Turn off Essential for any you could use less."
-      />
-    );
-  } else if (plan.loading) body = <Loading what="suggestions"/>;
-  else if (plan.error) body = <Problem what="Suggestions" onRetry={plan.retry}/>;
-  else {
-    const p = plan.data;
-    const mismatch = String(p.inventory_warning || '').startsWith('Inventory exceeds');
-    const list = p.recommendations || [];
-    body = mismatch ? (
-      <Empty
-        icon={PlugZap} label="Review my appliances" onClick={() => go('Appliances')}
-        text="Your saved appliances add up to more than the electricity you’re expected to use, so savings can’t be estimated reliably. Check their hours and wattage first."
-      />
-    ) : (
-      <>
-        {list.length > 0 && (
-          <ul className="wwu-diffs">
-            {list.map((r, i) => (
-              <li key={i}>
-                <span>
-                  {r.name}: {Number(Number(r.reduce_hours_per_day).toFixed(2))} hours less a day
-                  <em>About {kwh(r.savings / rate)} less in {monthLabel(month)}</em>
-                </span>
-                <strong className="good">Save about {money(r.savings)}</strong>
-              </li>
-            ))}
-          </ul>
-        )}
-        <dl className="wwu-pair">
-          <div><dt>Possible savings</dt><dd>{money(p.achievable_savings)}</dd></div>
-          <div><dt>Projected cost after changes</dt><dd>{money(p.optimized_bill)}</dd></div>
-        </dl>
-        <p className={`wwu-callout ${p.feasible ? 'good' : 'bad'}`}>
-          {p.feasible
-            ? 'Together, these changes could bring the projection within your budget.'
-            : `These changes aren’t enough: about ${money(Math.max(0, p.optimized_bill - projection.budget))} would still be over budget. Allow bigger cuts, or plan a higher budget.`}
-        </p>
-      </>
-    );
-  }
+  if (source.loading) return <div className="wsi-recs"><Loading what="your appliances"/></div>;
+  if (source.error) return <div className="wsi-recs"><Problem what="Your appliances" onRetry={source.retry}/></div>;
+  if (report.loading && !report.data) return <div className="wsi-recs"><Loading what="your next bill plan"/></div>;
+  if (report.error) return <div className="wsi-recs"><Problem what="Your next bill plan" onRetry={report.retry}/></div>;
+  const r = report.data;
+  if (!r) return null;
+  const b = r.budget;
+  const t = r.totals;
+  const [budgetTone, budgetLabel] = BUDGET_ACTION[b.action];
+  const decreases = r.appliances.filter(a => a.action === 'decrease');
 
   return (
-    <div className="wsi-recs">
+    <div className="wsi-recs wsi-plan">
       <div className="wsi-chart-head">
-        <h3>Where you could use less</h3>
-        {flexible.length > 0 && (
-          <div className="wsi-cut">
-            <span id="wsi-cut">Largest cut per appliance</span>
-            <div className="wwu-segment" role="group" aria-labelledby="wsi-cut">
-              {CUTS.map(([v, text]) => (
-                <button key={v} type="button" aria-pressed={maxCut === v} onClick={() => setMaxCut(v)}>{text}</button>
-              ))}
-            </div>
-          </div>
-        )}
+        <h3>Next bill plan</h3>
+        <Method>Recommendations follow written rules, not machine learning</Method>
       </div>
-      {body}
-      <p className="wwu-note">
-        {flexible.length > 0 && `At this limit, the most these appliances could save is ${money(largestSaving(flexible, rate))}. `}
-        Estimates, not guarantees. Essential, refrigeration, medical and safety equipment is never suggested, and your saved
-        appliances aren’t changed.
-        {skipped > 0 && ` ${skipped} ${skipped === 1 ? 'appliance was' : 'appliances were'} skipped because of missing or invalid details.`}
-      </p>
+
+      <section aria-labelledby="wsi-plan-budget">
+        <div className="wsi-chart-head">
+          <h4 id="wsi-plan-budget">Smart budget recommendation</h4>
+          <div className="wsi-plan-controls">
+            <Segment id="wsi-allow" label="Safety allowance" options={ALLOWANCES.map(v => [v, `${v}%`])} value={allowance} onChange={setAllowance}/>
+            <Segment id="wsi-tol" label="Tolerance" options={TOLERANCES.map(v => [v, `${v}%`])} value={tolerance} onChange={setTolerance}/>
+          </div>
+        </div>
+        <div className="wsi-plan-budget">
+          <div>
+            <span>Current budget</span><strong>{money(b.current_budget)}</strong>
+            <small>{budgetMonth === month ? `Saved for ${monthLabel(month)}` : `Your ${monthLabel(budgetMonth)} budget`} ·{' '}
+              <button type="button" className="wwu-link" onClick={() => go('Budget')}>Change on Budget page</button></small>
+          </div>
+          <div><span>Predicted bill</span><strong className={r.predicted_bill > b.current_budget ? 'bad' : ''}>{money(r.predicted_bill)}</strong></div>
+          <div><span>Recommended budget</span><strong>{money(b.recommended_budget)}</strong></div>
+        </div>
+        <Pill kind={budgetTone}>{budgetLabel(b.change)}</Pill>
+        <p className="wsi-plan-reason">{b.reason}</p>
+        <p className="wwu-note">
+          Recommended budget = predicted bill × (1 + {b.allowance_percent}% safety allowance) = {money(b.recommended_budget)}.
+          A budget from {money(b.recommended_budget)} up to {money(b.tolerance_limit)} ({b.tolerance_percent}% tolerance) is kept;
+          below it, increase; above it, decrease. This is about the money you set aside for electricity, not how much you use.
+        </p>
+      </section>
+
+      <section aria-labelledby="wsi-plan-use">
+        <div className="wsi-chart-head">
+          <h4 id="wsi-plan-use">Appliance recommendations</h4>
+          {flexible.length > 0 && r.appliance_status === 'ok' && (
+            <Segment id="wsi-cut" label="Largest cut per appliance" options={CUTS} value={maxCut} onChange={setMaxCut}/>
+          )}
+        </div>
+        {r.appliance_status === 'no_appliances' ? (
+          <Empty icon={PlugZap} text="Save your appliances to see how each one affects your next bill. No suggestions are made without them." label="Add appliances" onClick={() => go('Appliances')}/>
+        ) : (
+          <>
+            {r.appliance_status === 'inconsistent' && (
+              <p className="wwu-callout bad" role="alert">
+                {r.inventory_warning} Savings aren’t shown until this is fixed.{' '}
+                <button type="button" className="wwu-link" onClick={() => go('Appliances')}>Review my appliances</button>
+              </p>
+            )}
+            <ul className="wsi-plan-list">
+              {r.appliances.map(a => {
+                const [kind, label] = USE_ACTION[a.action];
+                return (
+                  <li key={a.index}>
+                    <div className="wsi-plan-row">
+                      <span className="wsi-plan-name">
+                        {a.name}{a.quantity > 1 ? ` × ${a.quantity}` : ''}
+                        <em>{hoursText(a.hours_per_day)} a day · {kwh(a.monthly_kwh)} · {money(a.monthly_cost)} a month</em>
+                      </span>
+                      <Pill kind={kind}>{label}</Pill>
+                    </div>
+                    {a.action === 'decrease' && (
+                      <p className="wsi-plan-change good">
+                        {hoursText(a.change_hours_per_day)} less a day · {kwh(-a.kwh_change)} less · save about {money(-a.cost_change)}
+                      </p>
+                    )}
+                    <p className="wsi-plan-why">{a.reason}</p>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="wwu-note">{r.increase_note}</p>
+          </>
+        )}
+      </section>
+
+      <section aria-labelledby="wsi-plan-sum">
+        <h4 id="wsi-plan-sum">Next-bill summary</h4>
+        {t.optimized_bill === null ? (
+          <p className="wwu-note">Savings can’t be estimated yet. The budget recommendation above still applies.</p>
+        ) : (
+          <>
+            <dl className="wwu-pair three">
+              <div><dt>Predicted bill</dt><dd>{money(r.predicted_bill)}</dd></div>
+              <div><dt>Potential savings</dt><dd className={t.potential_savings > 0 ? 'good' : ''}>{money(t.potential_savings)}</dd></div>
+              <div><dt>Additional cost</dt><dd className={t.additional_cost > 0 ? 'bad' : ''}>{money(t.additional_cost)}</dd></div>
+              <div><dt>Consumption after changes</dt><dd>{kwh(t.optimized_consumption_kwh)}</dd></div>
+              <div><dt>Bill after changes</dt><dd>{money(t.optimized_bill)}</dd></div>
+              <div>
+                <dt>{t.budget_gap >= 0 ? 'Below your budget by' : 'Above your budget by'}</dt>
+                <dd className={t.budget_gap >= 0 ? 'good' : 'bad'}>{money(Math.abs(t.budget_gap))}</dd>
+              </div>
+            </dl>
+            <p className={`wwu-callout ${t.meets_budget ? 'good' : 'bad'}`}>
+              {r.predicted_bill <= b.current_budget
+                ? `Your current budget already covers the predicted bill, so you can keep using your appliances as usual.${
+                  b.action === 'decrease' ? ` You could also set aside ${money(b.change)} less.`
+                    : b.action === 'increase' ? ` To keep a ${b.allowance_percent}% safety allowance, set aside ${money(b.change)} more.` : ''}`
+                : t.meets_budget
+                  ? `Using ${decreases.length === 1 ? 'the appliance' : 'the appliances'} above a little less could keep the bill within your current budget, so it wouldn’t need to change. Or keep your usage and raise the budget to ${money(b.recommended_budget)}.`
+                  : `The suggested cuts leave the bill ${money(-t.budget_gap)} over your current budget. Raise the budget to ${money(b.recommended_budget)}, or allow bigger cuts.`}
+            </p>
+          </>
+        )}
+        <p className="wwu-note">
+          How this is worked out: the rate is WattWise’s rate forecast; the bill is your expected consumption × that rate;
+          the budget and appliance suggestions follow the rules above. Appliances you haven’t saved are assumed to stay the same.
+          Savings are potential, not guaranteed, and your saved appliances aren’t changed.
+          {flexible.length > 0 && r.appliance_status === 'ok' && ` At this cut limit, your non-essential appliances could save at most ${money(largestSaving(flexible, rate))}.`}
+          {skipped > 0 && ` ${skipped} ${skipped === 1 ? 'appliance was' : 'appliances were'} left out because of missing or invalid details.`}
+        </p>
+      </section>
     </div>
   );
 }
@@ -543,7 +636,7 @@ function forecastMessage(forecast, month, utility) {
 
 function BudgetSection({ data, projection, plan, month, utility, go }) {
   const { bills, forecast, budget, appliances } = data;
-  const { expected, usage, setUsage, draft, setDraft, whatIf, setWhatIf, picked, rate } = plan;
+  const { expected, usage, setUsage, whatIf, setWhatIf, picked, rate } = plan;
   const response = forecast.data;
   const latestRate = toNumber(response?.latest_rate);
 
@@ -560,20 +653,12 @@ function BudgetSection({ data, projection, plan, month, utility, go }) {
         </label>
       )}
       {budget.error && <Problem what="Your budget" onRetry={budget.retry}/>}
-      {budget.loading ? <Loading what="your budget"/> : budget.data === null && (
-        <div className="wsi-missing">
-          <label>Try a budget for {monthLabel(month)} (₱)
-            <input
-              type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 2000"
-              value={draft} onChange={e => setDraft(e.target.value)}
-              aria-invalid={draft !== '' && !(Number(draft) > 0)}
-            />
-          </label>
-          <p className="wwu-note">
-            No budget is saved for this month. This amount is only for planning and isn’t saved.{' '}
-            <button type="button" className="wwu-link" onClick={() => go('Budget')}>Set one in Budget</button>
+      {budget.loading ? <Loading what="your budget"/> : !budget.error && budget.data === null && (
+        <div className="wsi-missing" role="status">
+          <p>
+            You haven’t saved a monthly budget yet. Set one on the Budget page and it will be used here automatically.
           </p>
-          {draft !== '' && !(Number(draft) > 0) && <p className="wwu-callout bad" role="alert">Enter a budget above ₱0.</p>}
+          <button type="button" className="wwu-btn" onClick={() => go('Budget')}><Wallet size={16} aria-hidden="true"/> Set a budget</button>
         </div>
       )}
     </>
@@ -628,7 +713,7 @@ function BudgetSection({ data, projection, plan, month, utility, go }) {
                         : `Your estimated electricity expense leaves ${money(projection.difference)} of your monthly budget.`}
                   </p>
                 </>
-              ) : <p>Add a budget above to see whether this fits.</p>}
+              ) : <p>Set a budget on the Budget page to see whether this fits.</p>}
             </div>
             <dl className="wsi-facts">
               <div><dt>Month</dt><dd>{monthLabel(month)}</dd></div>
@@ -643,7 +728,8 @@ function BudgetSection({ data, projection, plan, month, utility, go }) {
               </div>
               {projection.level && (
                 <>
-                  <div><dt>Monthly budget</dt><dd>{money(projection.budget)}{budget.data === null && <small>Planning amount, not saved</small>}</dd></div>
+                  <div><dt>Monthly budget</dt><dd>{money(projection.budget)}<small>{budget.data.month === month
+                    ? `Saved for ${monthLabel(month)} on the Budget page` : `Your ${monthLabel(budget.data.month)} budget from the Budget page`}</small></dd></div>
                   <div><dt>Budget used</dt><dd>{percent(projection.utilization)}</dd></div>
                   <div><dt>{over ? 'Projected excess' : 'Remaining'}</dt><dd className={over ? 'bad' : 'good'}>{money(over ? projection.excess : projection.difference)}</dd></div>
                   <div><dt>Reduction needed</dt><dd>{over ? kwh(projection.reductionKwh) : 'None'}</dd></div>
@@ -667,9 +753,9 @@ function BudgetSection({ data, projection, plan, month, utility, go }) {
               {' '}This is a projection, not your actual bill; taxes and other charges may differ.
             </Notice>
           )}
-          {over && (
-            <Recommendations
-              source={appliances} projection={projection} consumption={plan.consumption}
+          {projection.budget > 0 && plan.consumption > 0 && (
+            <NextBillPlan
+              source={appliances} projection={projection} budgetMonth={budget.data?.month} consumption={plan.consumption}
               rate={rate} month={month} go={go}
             />
           )}
@@ -692,9 +778,8 @@ export default function SmartInsights({ session, profile, go }) {
   const prepared = useMemo(() => prepareBills(data.bills.data, { today }), [data.bills.data, today]);
   const anomaly = useMemo(() => detectAnomaly(prepared.bills), [prepared]);
 
-  // Temporary planning values. Never saved.
+  // Temporary planning value. Never saved.
   const [usage, setUsage] = useState('');
-  const [draft, setDraft] = useState('');
   const [whatIf, setWhatIf] = useState(false);
 
   const expected = expectedConsumption(prepared.bills);
@@ -702,7 +787,7 @@ export default function SmartInsights({ session, profile, go }) {
   const picked = forecastFor(data.forecast.data, month);
   const rate = picked.status === 'ok' ? picked.rate : whatIf ? toNumber(data.forecast.data?.latest_rate) : null;
   const projection = data.budget.loading ? null
-    : projectBudget({ consumption, rate, budget: data.budget.data ?? draft });
+    : projectBudget({ consumption, rate, budget: data.budget.data?.amount ?? null });
   const scenario = picked.status !== 'ok' && whatIf;
 
   const { latest, usage: used } = anomaly;
@@ -735,7 +820,7 @@ export default function SmartInsights({ session, profile, go }) {
           <strong className={`wsi-level ${level || ''}`}>{level ? LEVEL[level][1] : '—'}</strong>
           <p className="wwu-change">
             {level ? `${percent(projection.utilization)} of ${money(projection.budget)}`
-              : data.budget.loading ? '' : data.budget.data === null ? 'No budget for this month' : 'Needs a projection'}
+              : data.budget.loading ? '' : data.budget.data === null ? 'No saved budget' : 'Needs a projection'}
           </p>
         </div>
       </section>
@@ -744,7 +829,7 @@ export default function SmartInsights({ session, profile, go }) {
       <BreakdownSection source={data.bills} ratesSource={data.rates} prepared={prepared} utility={utility} go={go}/>
       <BudgetSection
         data={data} projection={projection} month={month} utility={utility} go={go}
-        plan={{ expected, consumption, usage, setUsage, draft, setDraft, whatIf, setWhatIf, picked, rate }}
+        plan={{ expected, consumption, usage, setUsage, whatIf, setWhatIf, picked, rate }}
       />
       <p className="wwu-note">
         Figures are calculated from your saved records in {utility} each time you open this page
